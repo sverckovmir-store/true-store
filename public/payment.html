@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRUE STORE — Оплата</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#090909;
+ color:white;
+ font-family:Arial,sans-serif;
+ padding:25px 18px;
+}
+header{
+ padding:25px 20px;
+ background:linear-gradient(135deg,#350707,#090909);
+ border-radius:16px;
+}
+.logo{font-size:29px;font-weight:900;letter-spacing:3px}
+.logo span{color:#ef2929}
+.sub{color:#999;font-size:12px;margin-top:7px}
+main{max-width:480px;margin:auto}
+h2{margin-top:30px}
+.card{
+ background:#171717;
+ border:1px solid #292929;
+ border-radius:15px;
+ padding:20px;
+ margin-top:16px;
+}
+.muted{color:#999;font-size:13px;line-height:1.5}
+.method{
+ display:block;
+ width:100%;
+ padding:16px;
+ margin-top:13px;
+ border:1px solid #444;
+ border-radius:11px;
+ background:#202020;
+ color:white;
+ font-size:16px;
+ font-weight:bold;
+ text-align:center;
+}
+.method:disabled{opacity:.5}
+.red{background:#d92222;border:0}
+a{color:#ff3939;text-decoration:none}
+footer{text-align:center;color:#666;font-size:12px;margin-top:30px}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="logo">TRUE <span>STORE</span></div>
+ <div class="sub">BLACK RUSSIA · ИГРОВАЯ ВАЛЮТА</div>
+</header>
+
+<h2>Другие способы оплаты</h2>
+
+<div class="card">
+ <p>Выбери удобный способ оплаты заказа.</p>
+
+ <button class="method red" disabled>
+ СБП
+ </button>
+
+ <button class="method" disabled>
+ Банковская карта
+ </button>
+
+ <p class="muted">
+ Способы оплаты пока настраиваются.
+ После подключения платёжного сервиса здесь появятся доступные варианты.
+ </p>
+</div>
+
+<footer>
+TRUE STORE © 2026
+</footer>
+</main>
+</body>
+</html>
