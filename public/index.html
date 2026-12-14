@@ -19,6 +19,7 @@ h2{font-size:20px;margin:12px 0}
 .price{font-size:23px;font-weight:bold;color:#ff3939;margin:9px 0}
 button{border:0;border-radius:10px;background:#d92222;color:white;padding:13px;font-weight:bold;width:100%;margin-top:10px}
 button:active{opacity:.7}
+button:disabled{opacity:.5}
 input,textarea{width:100%;background:#101010;color:white;border:1px solid #333;border-radius:10px;padding:13px;margin:7px 0;font-size:15px}
 textarea{min-height:110px;resize:vertical}
 nav{position:fixed;bottom:0;left:0;right:0;background:#151515;border-top:1px solid #333;display:flex;justify-content:space-around;padding:12px 3px}
@@ -26,6 +27,7 @@ nav button{background:transparent;color:#aaa;width:33%;margin:0;padding:8px 2px;
 nav button.active{color:#ff3939}
 .page{display:none}.page.active{display:block}
 .muted{color:#999;font-size:13px;line-height:1.5}
+.result{font-size:13px;line-height:1.5;margin-top:10px}
 </style>
 </head>
 <body>
@@ -39,6 +41,7 @@ nav button.active{color:#ff3939}
 <h2>🛍 Магазин</h2>
 <p class="muted">Выбери нужное количество игровой валюты.</p>
 <div id="products"></div>
+<div id="paymentResult" class="result"></div>
 </section>
 
 <section id="orders" class="page">
@@ -70,24 +73,62 @@ tg?.ready();
 tg?.expand();
 
 const packages = [
-[50000,2.75],
-[100000,5.50],
-[200000,11],
-[300000,16.50],
-[500000,27.50],
-[1000000,55]
+{amount:50000,price:'2,75',stars:2},
+{amount:100000,price:'5,50',stars:3},
+{amount:200000,price:'11',stars:7},
+{amount:300000,price:'16,50',stars:10},
+{amount:500000,price:'27,50',stars:17},
+{amount:1000000,price:'55',stars:33}
 ];
 
-document.getElementById('products').innerHTML = packages.map(([amount,price])=>`
+document.getElementById('products').innerHTML = packages.map(pack=>`
 <div class="card">
-<strong>${amount.toLocaleString('ru-RU')} вирт</strong>
-<div class="price">${price.toFixed(2).replace('.',',')} ₽</div>
+<strong>${pack.amount.toLocaleString('ru-RU')} вирт</strong>
+<div class="price">${pack.price} ₽</div>
 <div class="muted">BLACK RUSSIA</div>
-<button onclick="unavailable()">Оформить заказ</button>
+<div class="muted">${pack.stars} ⭐ Telegram Stars</div>
+<button onclick="createOrder(${pack.amount},this)">Оформить заказ</button>
 </div>`).join('');
 
-function unavailable(){
- alert('Оплата и оформление заказов пока подключаются. Скоро будет доступно!');
+async function createOrder(amount,button){
+ const result=document.getElementById('paymentResult');
+
+ if(!tg?.initData){
+  result.textContent='Открой магазин через Telegram-бота.';
+  return;
+ }
+
+ button.disabled=true;
+ button.textContent='Создаём счёт...';
+ result.textContent='';
+
+ try{
+  const response=await fetch('/api/create-order',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({
+    initData:tg.initData,
+    packageAmount:amount
+   })
+  });
+
+  const data=await response.json();
+
+  if(!response.ok){
+   throw new Error(data.error||'Не удалось создать заказ');
+  }
+
+  result.innerHTML=
+   '✅ Заказ создан! Счёт на оплату отправлен в чат с ботом.<br>'+
+   'Вернись в чат, чтобы открыть счёт и оплатить его Stars.';
+
+  button.textContent='Счёт отправлен';
+
+ }catch(error){
+  result.textContent='Не удалось создать заказ: '+error.message;
+  button.disabled=false;
+  button.textContent='Попробовать снова';
+ }
 }
 
 function showPage(id,btn){
@@ -101,42 +142,71 @@ function showPage(id,btn){
 async function sendSupport(){
  const message=document.getElementById('supportMessage').value.trim();
  const result=document.getElementById('supportResult');
+
  if(!message){result.textContent='Напиши сообщение.';return}
  if(!tg?.initData){result.textContent='Открой магазин через Telegram-бота.';return}
+
  result.textContent='Отправляем...';
+
  try{
   const response=await fetch('/api/support',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({initData:tg.initData,message})
   });
+
   const data=await response.json();
   if(!response.ok)throw new Error(data.error||'Ошибка');
+
   result.textContent='✅ Сообщение отправлено!';
   document.getElementById('supportMessage').value='';
- }catch(e){result.textContent='Не удалось отправить. Попробуй позже.'}
+
+ }catch(e){
+  result.textContent='Не удалось отправить. Попробуй позже.';
+ }
 }
 
 async function loadOrders(){
  const list=document.getElementById('ordersList');
- if(!tg?.initData){list.textContent='Открой магазин через Telegram-бота.';return}
+
+ if(!tg?.initData){
+  list.textContent='Открой магазин через Telegram-бота.';
+  return;
+ }
+
  list.textContent='Загружаем...';
+
  try{
   const response=await fetch('/api/orders',{
    method:'POST',
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({initData:tg.initData})
   });
+
   const data=await response.json();
-  if(!response.ok)throw new Error(data.error);
-  if(!data.orders.length){list.textContent='У тебя пока нет заказов.';return}
-  list.innerHTML=data.orders.map(o=>`
+  if(!response.ok)throw new Error(data.error||'Ошибка');
+
+  if(!data.orders.length){
+   list.textContent='У тебя пока нет заказов.';
+   return;
+  }
+
+  list.innerHTML=data.orders.map(o=>{
+   let status='Ожидает оплаты';
+   if(o.status==='paid')status='Оплачен';
+   if(o.status==='cancelled')status='Отменён';
+
+   return `
    <div style="border-bottom:1px solid #333;padding:12px 0">
    <b>Заказ №${o.id}</b><br>
    ${Number(o.package_amount).toLocaleString('ru-RU')} вирт<br>
-   ${o.stars_price} ⭐ · ${o.status==='paid'?'Оплачен': 'Ожидает оплаты'}
-   </div>`).join('');
- }catch(e){list.textContent='Не удалось загрузить заказы.'}
+   ${o.stars_price} ⭐ · ${status}
+   </div>`;
+  }).join('');
+
+ }catch(e){
+  list.textContent='Не удалось загрузить заказы.';
+ }
 }
 </script>
 </body>
