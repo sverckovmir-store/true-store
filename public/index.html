@@ -1,117 +1,129 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>TRUE STORE</title>
-  <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <style>
-    * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      padding: 22px;
-      background: #101010;
-      color: white;
-      font-family: Arial, sans-serif;
-    }
-    .header {
-      color: #ff2638;
-      font-size: 30px;
-      font-weight: 900;
-      margin-bottom: 8px;
-    }
-    .subtitle { color: #aaa; margin-bottom: 25px; }
-    .card {
-      background: #202020;
-      border: 1px solid #333;
-      border-radius: 17px;
-      padding: 20px;
-      margin-bottom: 16px;
-    }
-    input {
-      width: 100%;
-      padding: 16px;
-      border-radius: 12px;
-      border: 1px solid #444;
-      background: #111;
-      color: white;
-      font-size: 20px;
-      margin-top: 12px;
-    }
-    .hint { color: #999; font-size: 13px; margin-top: 9px; }
-    .price {
-      color: #ff2638;
-      font-size: 27px;
-      font-weight: bold;
-      margin: 17px 0;
-    }
-    button {
-      width: 100%;
-      padding: 17px;
-      border: 0;
-      border-radius: 12px;
-      background: #e51f32;
-      color: white;
-      font-size: 17px;
-      font-weight: bold;
-    }
-    .section { margin-top: 22px; }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TRUE STORE</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0b0d;color:#fff;font-family:Arial,sans-serif;padding:20px 16px 95px}
+.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
+.logo{font-size:27px;font-weight:900;color:#ff2638}
+.tag{color:#999;font-size:12px}
+.hero{background:linear-gradient(135deg,#291014,#151518);border:1px solid #542027;border-radius:20px;padding:22px;margin-bottom:20px}
+.hero h2{font-size:25px;margin:0 0 9px}
+.hero p{color:#aaa;font-size:14px;line-height:1.5}
+.card{background:#171719;border:1px solid #303034;border-radius:17px;padding:19px;margin-bottom:15px}
+h3{margin:0 0 15px}
+label{color:#aaa;font-size:14px}
+input,textarea{width:100%;margin-top:10px;padding:15px;background:#0d0d0f;border:1px solid #38383d;border-radius:12px;color:white;font-size:17px}
+.price{font-size:25px;color:#ff3043;font-weight:bold;margin:17px 0}
+button{border:0;border-radius:12px;padding:15px;background:#e52236;color:white;font-size:16px;font-weight:bold;width:100%}
+.secondary{background:#29292d;margin-top:10px}
+.page{display:none}
+.page.active{display:block}
+.nav{position:fixed;bottom:0;left:0;right:0;background:#151517;border-top:1px solid #333;display:flex;padding:10px 5px}
+.nav button{background:transparent;color:#aaa;font-size:12px;padding:10px 3px}
+.nav button.active{color:#ff3043}
+.hint{color:#888;font-size:12px;line-height:1.5}
+</style>
 </head>
 <body>
-  <div class="header">TRUE STORE 🔥</div>
-  <div class="subtitle">Магазин игровой валюты</div>
 
-  <div class="card">
-    <h3>🛒 Покупка виртов</h3>
-    <label for="amount">Количество виртов:</label>
-    <input id="amount" type="number" placeholder="Например, 100000" min="100000" max="1000000" step="100000">
-    <div class="hint">⚠️ Вводи только цифры, без точек и пробелов.</div>
-    <div class="price" id="price">0 ⭐</div>
-    <button onclick="buy()">Продолжить</button>
-  </div>
+<div class="header">
+<div>
+<div class="logo">TRUE STORE 🔥</div>
+<div class="tag">BLACK RUSSIA • GAME STORE</div>
+</div>
+</div>
 
-  <div class="section card">
-    <h3>📦 Мои заказы</h3>
-    <p class="hint">Здесь будут твои заказы.</p>
-  </div>
+<div id="shop" class="page active">
+<div class="hero">
+<h2>Добро пожаловать!</h2>
+<p>Покупка игровой валюты BLACK RUSSIA. Выбирай количество и оформляй заказ.</p>
+</div>
 
-  <div class="card">
-    <h3>💬 Поддержка</h3>
-    <p class="hint">Помощь по заказам TRUE STORE.</p>
-  </div>
+<div class="card">
+<h3>🛒 Покупка виртов</h3>
+<label>Количество виртов</label>
+<input id="amount" type="number" placeholder="Например, 100000" min="100000" max="1000000" step="100000">
+<div class="hint">Минимум 100 000 • Максимум 1 000 000</div>
+<div class="price" id="price">0 ⭐</div>
+<button onclick="buy()">Продолжить</button>
+</div>
 
-  <script>
-    const tg = window.Telegram.WebApp;
-    tg.ready();
-    tg.expand();
+<div class="card">
+<h3>⚡ Как купить?</h3>
+<p class="hint">1. Выбери количество виртов.<br>2. Проверь стоимость.<br>3. Следуй инструкциям оформления заказа.</p>
+</div>
+</div>
 
-    const amountInput = document.getElementById('amount');
-    const priceOutput = document.getElementById('price');
+<div id="orders" class="page">
+<div class="card">
+<h3>📦 Мои заказы</h3>
+<p class="hint" id="ordersText">Пока заказов нет.</p>
+</div>
+</div>
 
-    function calculate(amount) {
-      if (amount === 1000000) return 45;
-      return amount / 100000 * 4;
-    }
+<div id="support" class="page">
+<div class="card">
+<h3>💬 Поддержка TRUE STORE</h3>
+<p class="hint">Напиши нам сообщение по своему заказу.</p>
+<textarea id="supportMessage" rows="4" placeholder="Напиши свой вопрос..."></textarea>
+<button onclick="sendSupport()">Отправить сообщение</button>
+</div>
+</div>
 
-    amountInput.addEventListener('input', () => {
-      const amount = Number(amountInput.value);
-      if (amount >= 100000 && amount <= 1000000 && amount % 100000 === 0) {
-        priceOutput.textContent = calculate(amount) + ' ⭐';
-      } else {
-        priceOutput.textContent = '0 ⭐';
-      }
-    });
+<div class="nav">
+<button class="active" onclick="showPage('shop',this)">🛍 Магазин</button>
+<button onclick="showPage('orders',this)">📦 Заказы</button>
+<button onclick="showPage('support',this)">💬 Поддержка</button>
+</div>
 
-    function buy() {
-      const amount = Number(amountInput.value);
-      if (amount < 100000 || amount > 1000000 || amount % 100000 !== 0) {
-        tg.showAlert('Введи сумму от 100000 до 1000000, кратную 100000.');
-        return;
-      }
-      tg.showAlert('Предварительная стоимость: ' + calculate(amount) + ' Stars. Оплата пока не подключена.');
-    }
-  </script>
+<script>
+const tg=window.Telegram.WebApp;
+tg.ready();
+tg.expand();
+
+const amountInput=document.getElementById('amount');
+const priceOutput=document.getElementById('price');
+
+function calculate(amount){
+return amount===1000000?45:amount/100000*4;
+}
+
+amountInput.addEventListener('input',()=>{
+const amount=Number(amountInput.value);
+priceOutput.textContent=
+amount>=100000&&amount<=1000000&&amount%100000===0
+?calculate(amount)+' ⭐':'0 ⭐';
+});
+
+function buy(){
+const amount=Number(amountInput.value);
+if(amount<100000||amount>1000000||amount%100000!==0){
+tg.showAlert('Введи сумму от 100000 до 1000000, кратную 100000.');
+return;
+}
+tg.showAlert('Стоимость заказа: '+calculate(amount)+' Stars. Оплата ещё настраивается.');
+}
+
+function showPage(id,button){
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
+button.classList.add('active');
+}
+
+function sendSupport(){
+const message=document.getElementById('supportMessage').value.trim();
+if(!message){
+tg.showAlert('Напиши сообщение.');
+return;
+}
+tg.showAlert('Форма поддержки пока подключается.');
+}
+</script>
 </body>
 </html>
