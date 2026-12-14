@@ -1,4 +1,5 @@
 
+
 const TelegramBot = require('node-telegram-bot-api');
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
@@ -100,10 +101,24 @@ app.post('/api/create-order', async (req, res) => {
   try {
     const user = getTelegramUser(req.body.initData);
     const packageAmount = Number(req.body.packageAmount);
+    const gameNickname = String(req.body.gameNickname || '').trim();
+    const gameBankAccount = String(req.body.gameBankAccount || '').trim();
     const pack = PACKAGES[packageAmount];
 
     if (!pack) {
       return res.status(400).json({ error: 'Такого пакета нет' });
+    }
+
+    if (!gameNickname || gameNickname.length > 50) {
+      return res.status(400).json({
+        error: 'Введи игровой никнейм (до 50 символов)'
+      });
+    }
+
+    if (!gameBankAccount || gameBankAccount.length > 100) {
+      return res.status(400).json({
+        error: 'Введи игровой банковский счёт'
+      });
     }
 
     const { data, error } = await db
@@ -112,6 +127,8 @@ app.post('/api/create-order', async (req, res) => {
         telegram_user_id: String(user.id),
         package_amount: packageAmount,
         stars_price: pack.stars,
+        game_nickname: gameNickname,
+        game_bank_account: gameBankAccount,
         status: 'pending'
       })
       .select()
@@ -127,7 +144,10 @@ app.post('/api/create-order', async (req, res) => {
       `ts_order_${data.id}_${user.id}`,
       '',
       'XTR',
-      [{ label: packageAmount.toLocaleString('ru-RU') + ' виртов', amount: pack.stars }]
+      [{
+        label: packageAmount.toLocaleString('ru-RU') + ' виртов',
+        amount: pack.stars
+      }]
     );
 
     res.json({
@@ -135,6 +155,7 @@ app.post('/api/create-order', async (req, res) => {
       orderId: data.id,
       stars: pack.stars
     });
+
   } catch (error) {
     console.error('Create order:', error.message);
 
@@ -204,6 +225,7 @@ app.post('/api/orders', async (req, res) => {
 
     if (error) throw error;
     res.json({ orders: data });
+
   } catch (error) {
     console.error('Orders:', error.message);
     res.status(400).json({ error: 'Не удалось загрузить заказы' });
@@ -230,6 +252,7 @@ bot.on('message', async (msg) => {
     );
 
     await bot.sendMessage(ADMIN_ID, '✅ Ответ отправлен покупателю.');
+
   } catch (error) {
     console.error('Reply:', error.message);
   }
@@ -258,6 +281,7 @@ bot.on('pre_checkout_query', async (query) => {
     }
 
     await bot.answerPreCheckoutQuery(query.id, true);
+
   } catch (error) {
     console.error('Pre-checkout:', error.message);
     await bot.answerPreCheckoutQuery(
@@ -303,11 +327,15 @@ bot.on('message', async (msg) => {
 
     await bot.sendMessage(
       ADMIN_ID,
-      '💰 НОВАЯ ОПЛАТА\nЗаказ №' + data.id +
-      '\nПользователь: ' + msg.from.id +
+      '💰 НОВАЯ ОПЛАТА TRUE STORE' +
+      '\nЗаказ №' + data.id +
+      '\nПользователь Telegram: ' + msg.from.id +
+      '\nИгровой никнейм: ' + data.game_nickname +
+      '\nИгровой банковский счёт: ' + data.game_bank_account +
       '\nКоличество: ' + data.package_amount.toLocaleString('ru-RU') +
       '\nОплачено: ' + data.stars_price + ' ⭐'
     );
+
   } catch (error) {
     console.error('Payment:', error.message);
   }
