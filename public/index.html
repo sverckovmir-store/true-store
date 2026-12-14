@@ -28,15 +28,18 @@ nav button.active{color:#ff3939}
 .page{display:none}.page.active{display:block}
 .muted{color:#999;font-size:13px;line-height:1.5}
 .result{font-size:13px;line-height:1.5;margin-top:10px}
+.other-payment{background:#242424;border:1px solid #ef2929}
 </style>
 </head>
 <body>
+
 <header>
 <div class="logo">TRUE <span>STORE</span></div>
 <div class="sub">BLACK RUSSIA · ИГРОВАЯ ВАЛЮТА</div>
 </header>
 
 <main>
+
 <section id="shop" class="page active">
 <h2>🛍 Магазин</h2>
 <p class="muted">Выбери нужное количество игровой валюты.</p>
@@ -59,6 +62,7 @@ nav button.active{color:#ff3939}
 <div id="supportResult" class="muted"></div>
 </div>
 </section>
+
 </main>
 
 <nav>
@@ -87,8 +91,27 @@ document.getElementById('products').innerHTML = packages.map(pack=>`
 <div class="price">${pack.price} ₽</div>
 <div class="muted">BLACK RUSSIA</div>
 <div class="muted">${pack.stars} ⭐ Telegram Stars</div>
-<button onclick="createOrder(${pack.amount},this)">Оформить заказ</button>
+
+<button onclick="createOrder(${pack.amount},this)">
+Купить за ⭐ Stars
+</button>
+
+<button class="other-payment"
+onclick="openOtherPayment(${pack.amount})">
+Оплатить другим способом
+</button>
+
 </div>`).join('');
+
+function openOtherPayment(amount){
+ const url = '/payment.html?amount=' + encodeURIComponent(amount);
+
+ if(tg?.openLink){
+  tg.openLink(url);
+ }else{
+  window.location.href = url;
+ }
+}
 
 async function createOrder(amount,button){
  const result=document.getElementById('paymentResult');
@@ -119,8 +142,8 @@ async function createOrder(amount,button){
   }
 
   result.innerHTML=
-   '✅ Заказ создан! Счёт на оплату отправлен в чат с ботом.<br>'+
-   'Вернись в чат, чтобы открыть счёт и оплатить его Stars.';
+   '✅ Заказ создан! Счёт отправлен в чат с ботом.<br>'+
+   'Вернись в чат, чтобы оплатить его Stars.';
 
   button.textContent='Счёт отправлен';
 
