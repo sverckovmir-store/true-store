@@ -1,0 +1,117 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TRUE STORE</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 22px;
+      background: #101010;
+      color: white;
+      font-family: Arial, sans-serif;
+    }
+    .header {
+      color: #ff2638;
+      font-size: 30px;
+      font-weight: 900;
+      margin-bottom: 8px;
+    }
+    .subtitle { color: #aaa; margin-bottom: 25px; }
+    .card {
+      background: #202020;
+      border: 1px solid #333;
+      border-radius: 17px;
+      padding: 20px;
+      margin-bottom: 16px;
+    }
+    input {
+      width: 100%;
+      padding: 16px;
+      border-radius: 12px;
+      border: 1px solid #444;
+      background: #111;
+      color: white;
+      font-size: 20px;
+      margin-top: 12px;
+    }
+    .hint { color: #999; font-size: 13px; margin-top: 9px; }
+    .price {
+      color: #ff2638;
+      font-size: 27px;
+      font-weight: bold;
+      margin: 17px 0;
+    }
+    button {
+      width: 100%;
+      padding: 17px;
+      border: 0;
+      border-radius: 12px;
+      background: #e51f32;
+      color: white;
+      font-size: 17px;
+      font-weight: bold;
+    }
+    .section { margin-top: 22px; }
+  </style>
+</head>
+<body>
+  <div class="header">TRUE STORE 🔥</div>
+  <div class="subtitle">Магазин игровой валюты</div>
+
+  <div class="card">
+    <h3>🛒 Покупка виртов</h3>
+    <label for="amount">Количество виртов:</label>
+    <input id="amount" type="number" placeholder="Например, 100000" min="100000" max="1000000" step="100000">
+    <div class="hint">⚠️ Вводи только цифры, без точек и пробелов.</div>
+    <div class="price" id="price">0 ⭐</div>
+    <button onclick="buy()">Продолжить</button>
+  </div>
+
+  <div class="section card">
+    <h3>📦 Мои заказы</h3>
+    <p class="hint">Здесь будут твои заказы.</p>
+  </div>
+
+  <div class="card">
+    <h3>💬 Поддержка</h3>
+    <p class="hint">Помощь по заказам TRUE STORE.</p>
+  </div>
+
+  <script>
+    const tg = window.Telegram.WebApp;
+    tg.ready();
+    tg.expand();
+
+    const amountInput = document.getElementById('amount');
+    const priceOutput = document.getElementById('price');
+
+    function calculate(amount) {
+      if (amount === 1000000) return 45;
+      return amount / 100000 * 4;
+    }
+
+    amountInput.addEventListener('input', () => {
+      const amount = Number(amountInput.value);
+      if (amount >= 100000 && amount <= 1000000 && amount % 100000 === 0) {
+        priceOutput.textContent = calculate(amount) + ' ⭐';
+      } else {
+        priceOutput.textContent = '0 ⭐';
+      }
+    });
+
+    function buy() {
+      const amount = Number(amountInput.value);
+      if (amount < 100000 || amount > 1000000 || amount % 100000 !== 0) {
+        tg.showAlert('Введи сумму от 100000 до 1000000, кратную 100000.');
+        return;
+      }
+      tg.showAlert('Предварительная стоимость: ' + calculate(amount) + ' Stars. Оплата пока не подключена.');
+    }
+  </script>
+</body>
+</html>
