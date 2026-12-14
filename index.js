@@ -1,22 +1,23 @@
+
 const TelegramBot = require('node-telegram-bot-api');
 const express = require('express');
 
 const app = express();
-app.use(express.json());
-
 const token = process.env.BOT_TOKEN;
 
 if (!token) {
-  console.error('Не задан BOT_TOKEN');
-  process.exit(1);
+  throw new Error('Не задан BOT_TOKEN в Render');
 }
 
 const bot = new TelegramBot(token, { polling: true });
+const waitingForAmount = new Set();
 
 bot.onText(/\/start/, (msg) => {
+  waitingForAmount.delete(msg.chat.id);
+
   bot.sendMessage(
     msg.chat.id,
-    'Добро пожаловать в TRUE STORE! 🔥\n\nВыбери действие:',
+    '🔥 Добро пожаловать в TRUE STORE!',
     {
       reply_markup: {
         keyboard: [
@@ -32,22 +33,82 @@ bot.onText(/\/start/, (msg) => {
 bot.on('message', (msg) => {
   if (!msg.text || msg.text.startsWith('/')) return;
 
-  if (msg.text === '🛒 Каталог') {
-    bot.sendMessage(msg.chat.id, 'Каталог TRUE STORE скоро появится.');
-  } else if (msg.text === '📦 Мои заказы') {
-    bot.sendMessage(msg.chat.id, 'Пока у тебя нет заказов.');
-  } else if (msg.text === '💬 Поддержка') {
-    bot.sendMessage(msg.chat.id, 'Напиши свой вопрос одним сообщением.');
-  } else {
-    bot.sendMessage(msg.chat.id, 'Сообщение получено. Поддержка скоро ответит!');
+  const id = msg.chat.id;
+  const text = msg.text.trim();
+
+  if (text === '🛒 Каталог') {
+    waitingForAmount.add(id);
+
+    return bot.sendMessage(
+      id,
+      '🛒 КАТАЛОГ TRUE STORE\n\n' +
+      '💰 Введи количество виртов.\n\n' +
+      '⚠️ ВАЖНО: пиши только цифрами, БЕЗ точек и пробелов!\n\n' +
+      'Примеры:\n' +
+      '100000\n' +
+      '500000\n' +
+      '1000000'
+    );
+  }
+
+  if (text === '📦 Мои заказы') {
+    return bot.sendMessage(
+      id,
+      '📦 Здесь будут отображаться твои оплаченные заказы.\n' +
+      'Оформление заказов пока не подключено.'
+    );
+  }
+
+  if (text === '💬 Поддержка') {
+    return bot.sendMessage(
+      id,
+      '💬 Поддержка TRUE STORE пока настраивается.'
+    );
+  }
+
+  if (waitingForAmount.has(id)) {
+    if (!/^\d+$/.test(text)) {
+      return bot.sendMessage(
+        id,
+        '⚠️ Вводи только цифры, без точек и пробелов.\nНапример: 100000'
+      );
+    }
+
+    const amount = Number(text);
+
+    if (
+      !Number.isSafeInteger(amount) ||
+      amount < 100000 ||
+      amount > 1000000 ||
+      amount % 100000 !== 0
+    ) {
+      return bot.sendMessage(
+        id,
+        '❌ Минимум 100000, максимум 1000000 виртов.\n' +
+        'Количество должно быть кратно 100000.'
+      );
+    }
+
+    const price = amount === 1000000
+      ? 45
+      : (amount / 100000) * 4;
+
+    waitingForAmount.delete(id);
+
+    return bot.sendMessage(
+      id,
+      '🛒 ТВОЙ ЗАКАЗ\n\n' +
+      '💰 Количество виртов: ' +
+      amount.toLocaleString('ru-RU') +
+      '\n⭐ Цена: ' + price + ' Stars\n\n' +
+      'Оплата пока не подключена. Это предварительный расчёт.'
+    );
   }
 });
 
 app.get('/', (req, res) => {
-  res.send('TRUE STORE bot is running!');
+  res.send('TRUE STORE is running!');
 });
 
-const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Server started on port ${PORT}`);
-});
+app.listen(process.env.PORT || 3000);
+
