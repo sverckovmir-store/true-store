@@ -7,56 +7,19 @@
 <title>TRUE STORE — Оплата</title>
 <style>
 *{box-sizing:border-box}
-body{
- margin:0;
- background:#090909;
- color:white;
- font-family:Arial,sans-serif;
- padding:20px 16px;
-}
+body{margin:0;background:#090909;color:white;font-family:Arial,sans-serif;padding:20px 16px}
 main{max-width:480px;margin:auto}
-header{
- padding:25px 20px;
- background:linear-gradient(135deg,#350707,#090909);
- border-radius:16px;
-}
+header{padding:25px 20px;background:linear-gradient(135deg,#350707,#090909);border-radius:16px}
 .logo{font-size:29px;font-weight:900;letter-spacing:3px}
 .logo span{color:#ef2929}
 .sub{color:#999;font-size:12px;margin-top:7px}
 h2{margin-top:27px;font-size:21px}
-.card{
- background:#171717;
- border:1px solid #292929;
- border-radius:15px;
- padding:19px;
- margin-top:15px;
-}
+.card{background:#171717;border:1px solid #292929;border-radius:15px;padding:19px;margin-top:15px}
 .muted{color:#999;font-size:13px;line-height:1.5}
 .price{font-size:25px;font-weight:bold;color:#ff3939;margin:9px 0}
-input{
- width:100%;
- background:#101010;
- color:white;
- border:1px solid #383838;
- border-radius:10px;
- padding:14px;
- margin:8px 0 15px;
- font-size:15px;
-}
+input{width:100%;background:#101010;color:white;border:1px solid #383838;border-radius:10px;padding:14px;margin:8px 0 15px;font-size:15px}
 label{font-size:14px;font-weight:bold}
-.method{
- display:block;
- width:100%;
- padding:16px;
- margin-top:13px;
- border:1px solid #444;
- border-radius:11px;
- background:#202020;
- color:white;
- font-size:16px;
- font-weight:bold;
-}
-.red{background:#d92222;border:0}
+.method{display:block;width:100%;padding:16px;margin-top:13px;border:1px solid #444;border-radius:11px;background:#202020;color:white;font-size:16px;font-weight:bold}
 .method:disabled{opacity:.5}
 footer{text-align:center;color:#666;font-size:12px;margin-top:30px}
 #message{margin-top:12px;font-size:13px;line-height:1.5}
@@ -82,38 +45,22 @@ footer{text-align:center;color:#666;font-size:12px;margin-top:30px}
  <h3>Данные персонажа</h3>
 
  <label for="nickname">Игровой никнейм</label>
- <input id="nickname" type="text"
- placeholder="Введи игровой никнейм"
- maxlength="100">
+ <input id="nickname" type="text" placeholder="Введи игровой никнейм" maxlength="100">
 
  <label for="bankAccount">Игровой банковский счёт</label>
- <input id="bankAccount" type="text"
- placeholder="Введи номер игрового счёта"
- maxlength="100">
+ <input id="bankAccount" type="text" placeholder="Введи номер игрового счёта" maxlength="100">
 
- <p class="muted">
- * Банковский счёт персонажа должен быть от 3-го уровня.
- </p>
+ <p class="muted">* Банковский счёт персонажа должен быть от 3-го уровня.</p>
+
+ <button class="method" onclick="saveDetails()">Сохранить данные</button>
+ <div id="message"></div>
 </div>
 
 <div class="card">
  <h3>Способ оплаты</h3>
- <p class="muted">
- Выбери удобный способ оплаты.
- </p>
-
- <button class="method red" disabled>
- Оплата через СБП
- </button>
-
- <button class="method" disabled>
- Оплата банковской картой
- </button>
-
- <p class="muted">
- Приём платежей пока настраивается.
- </p>
- <div id="message"></div>
+ <p class="muted">Оплата через СБП и банковскую карту пока недоступна.</p>
+ <button class="method" disabled>Оплата через СБП</button>
+ <button class="method" disabled>Оплата банковской картой</button>
 </div>
 
 <footer>TRUE STORE © 2026</footer>
@@ -138,14 +85,35 @@ const amountElement = document.getElementById('packageAmount');
 const priceElement = document.getElementById('packagePrice');
 
 if(pack){
- amountElement.textContent =
-  amount.toLocaleString('ru-RU')+' вирт';
- priceElement.textContent = pack.price+' ₽';
+ amountElement.textContent=amount.toLocaleString('ru-RU')+' вирт';
+ priceElement.textContent=pack.price+' ₽';
 }else{
  amountElement.textContent='Пакет не выбран';
  priceElement.textContent='—';
 }
 
+function saveDetails(){
+ const nickname=document.getElementById('nickname').value.trim();
+ const bankAccount=document.getElementById('bankAccount').value.trim();
+ const message=document.getElementById('message');
+
+ if(!pack){
+  message.textContent='Ошибка: пакет не выбран.';
+  return;
+ }
+
+ if(!nickname){
+  message.textContent='Укажи игровой никнейм.';
+  return;
+ }
+
+ if(!bankAccount){
+  message.textContent='Укажи игровой банковский счёт.';
+  return;
+ }
+
+ message.textContent='✅ Данные заполнены. Они пока не отправлены на сервер: оплата этим способом ещё не подключена.';
+}
 </script>
 </body>
 </html>
