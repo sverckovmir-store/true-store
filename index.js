@@ -8,6 +8,11 @@ const path = require('path');
 const app = express();
 app.use(express.json());
 
+if (!process.env.BOT_TOKEN || !process.env.ADMIN_ID ||
+    !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
+  throw new Error('Проверь переменные окружения Render');
+}
+
 const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
 const db = createClient(
   process.env.SUPABASE_URL,
@@ -17,14 +22,18 @@ const db = createClient(
 const ADMIN_ID = String(process.env.ADMIN_ID);
 const WEB_APP_URL = 'https://true-store.onrender.com';
 
-if (!process.env.BOT_TOKEN || !ADMIN_ID ||
-    !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
-  throw new Error('Проверь переменные окружения Render');
-}
+const PACKAGES = {
+  50000: { rub: '2,75', stars: 2 },
+  100000: { rub: '5,50', stars: 3 },
+  200000: { rub: '11', stars: 7 },
+  300000: { rub: '16,50', stars: 10 },
+  500000: { rub: '27,50', stars: 17 },
+  1000000: { rub: '55', stars: 33 }
+};
 
 app.use(express.static(path.join(__dirname, 'public')));
 
-// Проверка подлинности пользователя Telegram
+// Проверка подлинности Telegram
 function getTelegramUser(initData) {
   if (!initData) throw new Error('Нет данных Telegram');
 
@@ -33,7 +42,8 @@ function getTelegramUser(initData) {
   const authDate = Number(params.get('auth_date'));
 
   if (!hash || !authDate ||
-      Date.now() / 1000 - authDate > 86400) {
+      Date.now() / 1000 - authDate > 86400 ||
+      authDate > Date.now() / 1000 + 60) {
     throw new Error('Данные Telegram устарели');
   }
 
@@ -66,7 +76,7 @@ function getTelegramUser(initData) {
   return user;
 }
 
-// Магазин
+// Запуск магазина
 bot.onText(/\/start/, async (msg) => {
   await bot.sendMessage(
     msg.chat.id,
@@ -83,7 +93,65 @@ bot.onText(/\/start/, async (msg) => {
   });
 });
 
-// Поддержка: сообщение из Mini App
+// Создание заказа и отправка счёта Stars
+app.post('/api/create-order', async (req, res) => {
+  let orderId;
+
+  try {
+    const user = getTelegramUser(req.body.initData);
+    const packageAmount = Number(req.body.packageAmount);
+    const pack = PACKAGES[packageAmount];
+
+    if (!pack) {
+      return res.status(400).json({ error: 'Такого пакета нет' });
+    }
+
+    const { data, error } = await db
+      .from('orders')
+      .insert({
+        telegram_user_id: String(user.id),
+        package_amount: packageAmount,
+        stars_price: pack.stars,
+        status: 'pending'
+      })
+      .select()
+      .single();
+
+    if (error) throw error;
+    orderId = data.id;
+
+    await bot.sendInvoice(
+      user.id,
+      'TRUE STORE — ' + packageAmount.toLocaleString('ru-RU') + ' виртов',
+      'Покупка игровой валюты BLACK RUSSIA',
+      `ts_order_${data.id}_${user.id}`,
+      '',
+      'XTR',
+      [{ label: packageAmount.toLocaleString('ru-RU') + ' виртов', amount: pack.stars }]
+    );
+
+    res.json({
+      ok: true,
+      orderId: data.id,
+      stars: pack.stars
+    });
+  } catch (error) {
+    console.error('Create order:', error.message);
+
+    if (orderId) {
+      await db.from('orders')
+        .update({ status: 'cancelled' })
+        .eq('id', orderId)
+        .eq('status', 'pending');
+    }
+
+    res.status(400).json({
+      error: 'Не удалось создать счёт. Попробуй ещё раз.'
+    });
+  }
+});
+
+// Поддержка
 app.post('/api/support', async (req, res) => {
   try {
     const user = getTelegramUser(req.body.initData);
@@ -123,7 +191,7 @@ app.post('/api/support', async (req, res) => {
   }
 });
 
-// Список заказов пользователя
+// Заказы пользователя
 app.post('/api/orders', async (req, res) => {
   try {
     const user = getTelegramUser(req.body.initData);
@@ -142,7 +210,7 @@ app.post('/api/orders', async (req, res) => {
   }
 });
 
-// Ответ администратора: ответь Reply на сообщение обращения
+// Ответ администратора на обращение через Reply
 bot.on('message', async (msg) => {
   if (String(msg.from.id) !== ADMIN_ID ||
       !msg.reply_to_message || !msg.text) return;
@@ -167,11 +235,13 @@ bot.on('message', async (msg) => {
   }
 });
 
-// Проверка оплаты Telegram Stars перед подтверждением
+// Проверка перед оплатой
 bot.on('pre_checkout_query', async (query) => {
   try {
     const match = /^ts_order_(\d+)_(\d+)$/.exec(query.invoice_payload);
-    if (!match || match[2] !== String(query.from.id)) {
+
+    if (!match || match[2] !== String(query.from.id) ||
+        query.currency !== 'XTR') {
       throw new Error('Заказ не найден');
     }
 
@@ -188,21 +258,26 @@ bot.on('pre_checkout_query', async (query) => {
     }
 
     await bot.answerPreCheckoutQuery(query.id, true);
-  } catch {
+  } catch (error) {
+    console.error('Pre-checkout:', error.message);
     await bot.answerPreCheckoutQuery(
-      query.id, false, 'Не удалось проверить заказ. Напишите в поддержку.'
+      query.id,
+      false,
+      'Не удалось проверить заказ. Напишите в поддержку.'
     );
   }
 });
 
-// Запись успешной оплаты
+// Успешная оплата
 bot.on('message', async (msg) => {
   const payment = msg.successful_payment;
   if (!payment) return;
 
   try {
     const match = /^ts_order_(\d+)_(\d+)$/.exec(payment.invoice_payload);
-    if (!match || match[2] !== String(msg.from.id)) return;
+
+    if (!match || match[2] !== String(msg.from.id) ||
+        payment.currency !== 'XTR') return;
 
     const { data, error } = await db
       .from('orders')
@@ -222,14 +297,16 @@ bot.on('message', async (msg) => {
     await bot.sendMessage(
       msg.chat.id,
       '✅ Оплата получена! Заказ №' + data.id +
-      '\nСкоро с тобой свяжется TRUE STORE.'
+      '\nКоличество: ' + data.package_amount.toLocaleString('ru-RU') +
+      ' виртов.\nСкоро с тобой свяжется TRUE STORE.'
     );
 
     await bot.sendMessage(
       ADMIN_ID,
       '💰 НОВАЯ ОПЛАТА\nЗаказ №' + data.id +
       '\nПользователь: ' + msg.from.id +
-      '\nКоличество: ' + data.package_amount
+      '\nКоличество: ' + data.package_amount.toLocaleString('ru-RU') +
+      '\nОплачено: ' + data.stars_price + ' ⭐'
     );
   } catch (error) {
     console.error('Payment:', error.message);
