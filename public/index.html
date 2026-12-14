@@ -1,4 +1,5 @@
 
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -42,6 +43,15 @@ nav button.active{color:#ff3939}
 
 <section id="shop" class="page active">
 <h2>🛍 Магазин</h2>
+<p class="muted">Перед покупкой заполни данные своего персонажа.</p>
+
+<div class="card">
+<strong>🎮 Данные персонажа</strong>
+<input id="nickname" type="text" maxlength="100" placeholder="Игровой никнейм">
+<input id="bankAccount" type="text" maxlength="100" placeholder="Игровой банковский счёт">
+<p class="muted">Банковский счёт персонажа должен быть от 3-го уровня.</p>
+</div>
+
 <p class="muted">Выбери нужное количество игровой валюты.</p>
 <div id="products"></div>
 <div id="paymentResult" class="result"></div>
@@ -100,11 +110,10 @@ document.getElementById('products').innerHTML = packages.map(pack=>`
 onclick="openOtherPayment(${pack.amount})">
 Оплатить другим способом
 </button>
-
 </div>`).join('');
 
 function openOtherPayment(amount){
- const url = '/payment.html?amount=' + encodeURIComponent(amount);
+ const url = window.location.origin + '/payment.html?amount=' + encodeURIComponent(amount);
 
  if(tg?.openLink){
   tg.openLink(url);
@@ -115,6 +124,20 @@ function openOtherPayment(amount){
 
 async function createOrder(amount,button){
  const result=document.getElementById('paymentResult');
+ const nickname=document.getElementById('nickname').value.trim();
+ const bankAccount=document.getElementById('bankAccount').value.trim();
+
+ if(!nickname){
+  result.textContent='Укажи игровой никнейм.';
+  document.getElementById('nickname').focus();
+  return;
+ }
+
+ if(!bankAccount){
+  result.textContent='Укажи игровой банковский счёт.';
+  document.getElementById('bankAccount').focus();
+  return;
+ }
 
  if(!tg?.initData){
   result.textContent='Открой магазин через Telegram-бота.';
@@ -131,7 +154,9 @@ async function createOrder(amount,button){
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({
     initData:tg.initData,
-    packageAmount:amount
+    packageAmount:amount,
+    gameNickname:nickname,
+    gameBankAccount:bankAccount
    })
   });
 
