@@ -21,7 +21,7 @@ h2{font-size:19px;margin:12px 0}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
 button{border:0;border-radius:6px;background:var(--red);color:white;padding:12px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.5}
-input,textarea,select{width:100%;background:#0d0d13;color:white;border:1px solid #34343e;border-radius:6px;padding:12px;margin:7px 0;font-size:14px}
+input,textarea{width:100%;background:#0d0d13;color:white;border:1px solid #34343e;border-radius:6px;padding:12px;margin:7px 0;font-size:14px}
 textarea{min-height:100px}
 nav{position:fixed;bottom:0;left:0;right:0;background:#111117;border-top:1px solid #30303a;display:flex;justify-content:center;z-index:10}
 nav button{background:transparent;color:#999;border-radius:0;width:25%;max-width:180px;padding:15px 3px;font-size:12px}
@@ -35,27 +35,60 @@ nav button.active{color:#fff;border-bottom:2px solid var(--red)}
 .live-dot{font-size:10px;color:#ff5555}
 .live-dot:before{content:"";display:inline-block;width:7px;height:7px;background:#e33;border-radius:50%;margin-right:6px}
 .upgrader{background:radial-gradient(ellipse at 50% 35%,#22222b 0%,#101016 48%,#0a0a0e 100%);border:1px solid #30303b;border-radius:12px;padding:14px}
-.upgrade-top{display:grid;grid-template-columns:1fr 170px 1fr;gap:12px;align-items:center}
+.upgrade-top{display:grid;grid-template-columns:1fr 180px 1fr;gap:12px;align-items:center}
 .item-box{background:linear-gradient(145deg,#22222c,#121219);border:1px solid #363641;border-radius:9px;min-width:0;overflow:hidden}
 .item-picture{height:125px;position:relative;background:#171720;overflow:hidden}
-.item-picture img{width:100%;height:100%;object-fit:cover;opacity:.82}
+.item-picture img{width:100%;height:100%;object-fit:cover;opacity:.85}
 .item-picture:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#111 0%,transparent 65%)}
 .item-info{padding:10px}
 .item-name{font-weight:bold;font-size:13px}
 .item-value{color:#ff5555;font-size:12px;margin-top:6px}
 .item-label{font-size:9px;color:#888;text-transform:uppercase;letter-spacing:1px;margin-bottom:5px}
-.chance-area{text-align:center}
-.chance-ring{width:140px;height:140px;margin:auto;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(var(--red) 0deg,#3b1717 90deg,#272730 180deg,#272730 360deg);box-shadow:0 0 25px #e3222230}
-.chance-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:#111117;border:1px solid #393943}
-.chance-inner{position:relative;z-index:1}
-.chance-number{font-size:27px;font-weight:900;color:#fff}
-.chance-caption{font-size:9px;color:#999;margin-top:4px;letter-spacing:1px}
-.chance-pointer{width:3px;height:13px;background:#fff;position:absolute;top:-3px;left:calc(50% - 1px);z-index:2;box-shadow:0 0 8px white}
-.chance-ring.spinning{animation:ringPulse .6s infinite alternate}
-@keyframes ringPulse{from{filter:brightness(1)}to{filter:brightness(1.6)}}
+
+/* METAL BLACKGRADER INDICATOR */
+.chance-area{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-width:0}
+.chance-ring{
+ --chance:50%;
+ width:158px;height:158px;margin:auto;border-radius:50%;
+ position:relative;display:grid;place-items:center;
+ background:
+  radial-gradient(circle,#111116 55%,transparent 56%),
+  conic-gradient(from -90deg,#ff3030 0%,#8e1717 var(--chance),#34343d var(--chance),#191920 100%);
+ box-shadow:
+  0 0 0 3px #292932,
+  0 0 0 6px #101015,
+  0 0 0 8px #454550,
+  0 0 25px #e3222240,
+  inset 0 0 18px #000;
+}
+.chance-ring:before{
+ content:"";position:absolute;inset:12px;border-radius:50%;
+ border:1px solid #62626d;
+ box-shadow:inset 0 0 20px #000;
+}
+.chance-ring:after{
+ content:"";position:absolute;inset:19px;border-radius:50%;
+ border:1px dashed #62626d;opacity:.7;
+}
+.chance-inner{
+ position:relative;z-index:3;width:88px;height:88px;border-radius:50%;
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 35% 25%,#292932,#101015 70%);
+ border:2px solid #555560;
+ box-shadow:0 0 20px #000,inset 0 2px 8px #ffffff12;
+}
+.chance-number{font-size:29px;font-weight:900;color:#fff;text-shadow:0 0 12px #ff3333a0}
+.chance-caption{font-size:9px;letter-spacing:2px;color:#aaa;margin-top:4px}
+.chance-pointer{
+ position:absolute;z-index:4;width:4px;height:18px;border-radius:4px;
+ background:linear-gradient(#fff,#ff2929);top:1px;left:calc(50% - 2px);
+ transform-origin:50% 78px;box-shadow:0 0 10px #ff3030;
+}
+.chance-ring.spinning{animation:metalPulse .7s ease-in-out infinite alternate}
+@keyframes metalPulse{from{filter:brightness(1)}to{filter:brightness(1.5)}}
 .go-button{width:100%;margin-top:12px;letter-spacing:1px}
 .chance-options{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;margin-top:12px}
-.chance-options button{background:#24242e;border:1px solid #3a3a45;padding:9px 12px;font-size:12px}
+.chance-options button{background:#24242e;border:1px solid #3a3a45;padding:9px 10px;font-size:12px}
 .chance-options button.selected{background:#681b1b;border-color:#f33;color:#fff}
 .inventory-title{font-size:12px;font-weight:bold;color:#ddd;margin:17px 0 8px;display:flex;justify-content:space-between}
 .inventory{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
@@ -65,19 +98,21 @@ nav button.active{color:#fff;border-bottom:2px solid var(--red)}
 .inventory-card .item-info{padding:7px}
 .inventory-card .item-name{font-size:11px}
 .inventory-card .item-value{font-size:10px}
-.inventory-card:active{transform:scale(.98)}
-.section-label{font-size:10px;color:#888;letter-spacing:1.5px;margin:5px 0 8px}
 .notice{background:#17171e;border:1px solid #34343e;padding:10px;border-radius:7px;color:#aaa;font-size:11px;line-height:1.5;margin-top:12px}
 @media(max-width:600px){
  main{padding:10px}
- .upgrade-top{grid-template-columns:1fr 110px 1fr;gap:6px}
- .chance-ring{width:105px;height:105px}
- .chance-number{font-size:22px}
+ .upgrade-top{grid-template-columns:1fr 112px 1fr;gap:6px}
+ .chance-ring{width:104px;height:104px}
+ .chance-inner{width:61px;height:61px}
+ .chance-number{font-size:21px}
+ .chance-caption{font-size:7px}
+ .chance-pointer{height:12px;transform-origin:50% 51px}
  .item-picture{height:90px}
  .item-info{padding:7px}
  .item-name{font-size:11px}
  .inventory{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
  .inventory-card .item-picture{height:65px}
+ .chance-options button{padding:8px 7px;font-size:11px}
 }
 </style>
 </head>
@@ -107,26 +142,19 @@ nav button.active{color:#fff;border-bottom:2px solid var(--red)}
 
 <section id="grader" class="page">
  <div class="black-title">
-  <div>
-   <h2>BLACKGRADER</h2>
-   <div class="muted">АПГРЕЙД ПРЕДМЕТОВ BLACK RUSSIA</div>
-  </div>
+  <div><h2>BLACKGRADER</h2><div class="muted">АПГРЕЙД ПРЕДМЕТОВ BLACK RUSSIA</div></div>
   <span class="live-dot">DEMO</span>
  </div>
-
  <div class="upgrader">
   <div class="upgrade-top">
    <div class="item-box">
-    <div class="item-picture">
-     <img id="sourceImage" src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=600" alt="Исходный предмет">
-    </div>
+    <div class="item-picture"><img id="sourceImage" src="https://images.unsplash.com/photo-1492144534655-ae79c964c9d7?w=600" alt="Машина"></div>
     <div class="item-info">
      <div class="item-label">ТВОЙ ПРЕДМЕТ</div>
      <div class="item-name" id="sourceName">Приора</div>
      <div class="item-value" id="sourceValue">50 000 вирт</div>
     </div>
    </div>
-
    <div class="chance-area">
     <div class="chance-ring" id="chanceRing">
      <div class="chance-pointer"></div>
@@ -144,11 +172,8 @@ nav button.active{color:#fff;border-bottom:2px solid var(--red)}
      <button onclick="setChance(90,this)">90%</button>
     </div>
    </div>
-
    <div class="item-box">
-    <div class="item-picture">
-     <img id="targetImage" src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600" alt="Целевой предмет">
-    </div>
+    <div class="item-picture"><img id="targetImage" src="https://images.unsplash.com/photo-1503376780353-7e6692767b70?w=600" alt="Машина"></div>
     <div class="item-info">
      <div class="item-label">ЖЕЛАЕМЫЙ ПРЕДМЕТ</div>
      <div class="item-name" id="targetName">BMW</div>
@@ -156,19 +181,11 @@ nav button.active{color:#fff;border-bottom:2px solid var(--red)}
     </div>
    </div>
   </div>
-  <div class="notice" id="upgradeResult">Выбери исходный предмет и цель в инвентаре ниже. Попытка демонстрационная: реальные предметы не списываются и не выдаются.</div>
+  <div class="notice" id="upgradeResult">Выбери исходный предмет и цель ниже. Это демонстрация: реальные предметы не списываются и не выдаются.</div>
  </div>
-
- <div class="inventory-title">
-  <span>ТВОЙ ИНВЕНТАРЬ</span>
-  <span class="muted">ВЫБЕРИ ИСХОДНЫЙ ПРЕДМЕТ</span>
- </div>
+ <div class="inventory-title"><span>ТВОЙ ИНВЕНТАРЬ</span><span class="muted">ВЫБЕРИ ПРЕДМЕТ</span></div>
  <div class="inventory" id="sourceInventory"></div>
-
- <div class="inventory-title">
-  <span>ПРЕДМЕТЫ ДЛЯ АПГРЕЙДА</span>
-  <span class="muted">ВЫБЕРИ ЦЕЛЬ</span>
- </div>
+ <div class="inventory-title"><span>ПРЕДМЕТЫ ДЛЯ АПГРЕЙДА</span><span class="muted">ВЫБЕРИ ЦЕЛЬ</span></div>
  <div class="inventory" id="targetInventory"></div>
 </section>
 
@@ -232,8 +249,7 @@ async function createOrder(amount,button){
  if(!nickname){result.textContent='Укажи игровой никнейм.';return}
  if(!bankAccount){result.textContent='Укажи игровой банковский счёт.';return}
  if(!tg?.initData){result.textContent='Открой магазин через Telegram-бота.';return}
- button.disabled=true;
- button.textContent='Создаём счёт...';
+ button.disabled=true;button.textContent='Создаём счёт...';
  try{
   const response=await fetch('/api/create-order',{
    method:'POST',headers:{'Content-Type':'application/json'},
@@ -258,10 +274,7 @@ const items=[
  {name:'1 000 000 вирт',value:'1 000 000 вирт',image:'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?w=600'}
 ];
 
-let sourceIndex=0;
-let targetIndex=1;
-let chance=50;
-let spinning=false;
+let sourceIndex=0,targetIndex=1,chance=50,spinning=false;
 
 function renderItems(){
  document.getElementById('sourceInventory').innerHTML=items.map((item,i)=>`
@@ -269,13 +282,11 @@ function renderItems(){
    <div class="item-picture"><img src="${item.image}" alt="" loading="lazy"></div>
    <div class="item-info"><div class="item-name">${item.name}</div><div class="item-value">${item.value}</div></div>
   </div>`).join('');
-
  document.getElementById('targetInventory').innerHTML=items.map((item,i)=>`
   <div class="inventory-card ${i===targetIndex?'selected':''}" onclick="selectItem('target',${i})">
    <div class="item-picture"><img src="${item.image}" alt="" loading="lazy"></div>
    <div class="item-info"><div class="item-name">${item.name}</div><div class="item-value">${item.value}</div></div>
   </div>`).join('');
-
  updateSelectedItems();
 }
 
@@ -300,8 +311,7 @@ function setChance(value,button){
  document.getElementById('chanceNumber').textContent=value+'%';
  document.querySelectorAll('.chance-options button').forEach(b=>b.classList.remove('selected'));
  button.classList.add('selected');
- document.getElementById('chanceRing').style.background=
-  `conic-gradient(var(--red) 0deg, #3b1717 ${value*3.6}deg, #272730 ${value*3.6}deg, #272730 360deg)`;
+ document.getElementById('chanceRing').style.setProperty('--chance',value+'%');
 }
 
 function runUpgrade(){
@@ -314,19 +324,16 @@ function runUpgrade(){
  const button=document.getElementById('upgradeButton');
  const ring=document.getElementById('chanceRing');
  const result=document.getElementById('upgradeResult');
- button.disabled=true;
- button.textContent='АПГРЕЙД...';
+ button.disabled=true;button.textContent='АПГРЕЙД...';
  ring.classList.add('spinning');
  result.textContent='Идёт демонстрационная попытка...';
-
  setTimeout(()=>{
   const success=Math.random()*100<chance;
   ring.classList.remove('spinning');
-  button.disabled=false;
-  button.textContent='АПГРЕЙД';
+  button.disabled=false;button.textContent='АПГРЕЙД';
   spinning=false;
   result.textContent=success
-   ?'ДЕМОНСТРАЦИОННЫЙ УСПЕХ! В реальном режиме предмет не выдан.'
+   ?'ДЕМОНСТРАЦИОННЫЙ УСПЕХ! Реальный предмет не выдан.'
    :'НЕУДАЧА. Это демонстрация — исходный предмет не потерян.';
  },2600);
 }
@@ -381,7 +388,6 @@ async function loadOrders(){
   }).join('');
  }catch(e){list.textContent='Не удалось загрузить заказы.'}
 }
-
 renderItems();
 </script>
 </body>
