@@ -1,11 +1,10 @@
 
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TRUE STORE</title>
+<title>TRUE STORE · BLACKGRADER</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
@@ -14,22 +13,32 @@ header{padding:25px 20px;background:linear-gradient(135deg,#260707,#090909)}
 .logo{font-size:29px;font-weight:900;letter-spacing:3px}
 .logo span{color:#ef2929}
 .sub{color:#999;font-size:12px;margin-top:7px}
-main{padding:18px}
+main{padding:16px}
 h2{font-size:20px;margin:12px 0}
-.card{background:#171717;border:1px solid #292929;border-radius:15px;padding:17px;margin:12px 0}
+.card{background:#171717;border:1px solid #292929;border-radius:15px;padding:16px;margin:12px 0}
 .price{font-size:23px;font-weight:bold;color:#ff3939;margin:9px 0}
 button{border:0;border-radius:10px;background:#d92222;color:white;padding:13px;font-weight:bold;width:100%;margin-top:10px}
 button:active{opacity:.7}
 button:disabled{opacity:.5}
-input,textarea{width:100%;background:#101010;color:white;border:1px solid #333;border-radius:10px;padding:13px;margin:7px 0;font-size:15px}
-textarea{min-height:110px;resize:vertical}
-nav{position:fixed;bottom:0;left:0;right:0;background:#151515;border-top:1px solid #333;display:flex;justify-content:space-around;padding:12px 3px}
-nav button{background:transparent;color:#aaa;width:33%;margin:0;padding:8px 2px;font-size:12px}
+input,select{width:100%;background:#101010;color:white;border:1px solid #333;border-radius:10px;padding:13px;margin:7px 0;font-size:15px}
+nav{position:fixed;bottom:0;left:0;right:0;background:#151515;border-top:1px solid #333;display:flex;justify-content:space-around;padding:10px 2px}
+nav button{background:transparent;color:#aaa;width:25%;margin:0;padding:8px 1px;font-size:11px}
 nav button.active{color:#ff3939}
 .page{display:none}.page.active{display:block}
 .muted{color:#999;font-size:13px;line-height:1.5}
 .result{font-size:13px;line-height:1.5;margin-top:10px}
 .other-payment{background:#242424;border:1px solid #ef2929}
+.choice{display:flex;gap:7px;flex-wrap:wrap}
+.choice button{width:auto;flex:1;min-width:55px;background:#292929}
+.choice button.selected{background:#d92222}
+.wheel-wrap{position:relative;width:min(290px,85vw);height:min(290px,85vw);margin:20px auto}
+.wheel{width:100%;height:100%;border-radius:50%;border:10px solid #292929;background:conic-gradient(#e32636 0deg 45deg,#242424 45deg 90deg,#e32636 90deg 135deg,#242424 135deg 180deg,#e32636 180deg 225deg,#242424 225deg 270deg,#e32636 270deg 315deg,#242424 315deg 360deg);position:relative;box-shadow:0 0 25px #e3263644;transition:transform 4s cubic-bezier(.12,.75,.12,1)}
+.wheel:after{content:"";position:absolute;inset:26%;border-radius:50%;background:#101010;border:3px solid #e32636}
+.wheel-center{position:absolute;z-index:2;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;pointer-events:none}
+.wheel-center strong{font-size:28px;color:#ff3939}
+.pointer{position:absolute;top:-9px;left:50%;transform:translateX(-50%);z-index:4;width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:28px solid white}
+.itembox{background:#101010;border:1px solid #333;border-radius:10px;padding:12px;text-align:center;flex:1}
+.items{display:flex;gap:8px}
 </style>
 </head>
 <body>
@@ -44,17 +53,74 @@ nav button.active{color:#ff3939}
 <section id="shop" class="page active">
 <h2>🛍 Магазин</h2>
 <p class="muted">Перед покупкой заполни данные своего персонажа.</p>
-
 <div class="card">
 <strong>🎮 Данные персонажа</strong>
-<input id="nickname" type="text" maxlength="100" placeholder="Игровой никнейм">
-<input id="bankAccount" type="text" maxlength="100" placeholder="Игровой банковский счёт">
+<input id="nickname" maxlength="100" placeholder="Игровой никнейм">
+<input id="bankAccount" maxlength="100" placeholder="Игровой банковский счёт">
 <p class="muted">Банковский счёт персонажа должен быть от 3-го уровня.</p>
 </div>
-
 <p class="muted">Выбери нужное количество игровой валюты.</p>
 <div id="products"></div>
 <div id="paymentResult" class="result"></div>
+</section>
+
+<section id="grader" class="page">
+<h2>🔴 BLACKGRADER</h2>
+<p class="muted">Выбирай предмет, цель и демонстрируй удачу в бесплатном режиме.</p>
+
+<div class="card">
+<strong>ТВОЙ ПРЕДМЕТ</strong>
+<select id="sourceItem">
+<option>50 000 вирт</option>
+<option>100 000 вирт</option>
+<option>500 000 вирт</option>
+<option>1 000 000 вирт</option>
+<option>Priora</option>
+<option>BMW</option>
+<option>Mercedes</option>
+</select>
+
+<strong>ЖЕЛАЕМЫЙ ПРЕДМЕТ</strong>
+<select id="targetItem">
+<option>100 000 вирт</option>
+<option>500 000 вирт</option>
+<option>1 000 000 вирт</option>
+<option>Priora</option>
+<option>BMW</option>
+<option>Mercedes</option>
+</select>
+</div>
+
+<div class="card">
+<strong>ВЫБЕРИ ШАНС</strong>
+<div class="choice" id="chances">
+<button class="selected" data-chance="20">20%</button>
+<button data-chance="35">35%</button>
+<button data-chance="50">50%</button>
+<button data-chance="75">75%</button>
+<button data-chance="90">90%</button>
+</div>
+
+<div class="wheel-wrap">
+<div class="pointer"></div>
+<div class="wheel" id="wheel"></div>
+<div class="wheel-center">
+<strong id="chanceText">20%</strong>
+<small>BLACKGRADER</small>
+</div>
+</div>
+
+<button id="spinButton" onclick="spin()">🎯 ДЕМОНСТРАЦИОННАЯ ПРОКРУТКА</button>
+<div id="spinResult" class="result muted">Выбери параметры и нажми кнопку.</div>
+</div>
+
+<div class="card" id="playerDetails">
+<strong>📍 ДАННЫЕ ИГРОКА</strong>
+<input id="graderNickname" maxlength="100" placeholder="Твой игровой никнейм">
+<input id="serverSearch" placeholder="Поиск сервера...">
+<select id="serverSelect"></select>
+<p class="muted">Данные пока сохраняются только на этом экране. Отправка заявки будет подключена отдельно.</p>
+</div>
 </section>
 
 <section id="orders" class="page">
@@ -67,7 +133,7 @@ nav button.active{color:#ff3939}
 <h2>💬 Поддержка</h2>
 <div class="card">
 <p class="muted">Опиши свой вопрос. Сообщение попадёт администратору магазина.</p>
-<textarea id="supportMessage" placeholder="Напиши сообщение..."></textarea>
+<textarea id="supportMessage" placeholder="Напиши сообщение..." style="width:100%;min-height:110px;background:#101010;color:white;border:1px solid #333;border-radius:10px;padding:13px"></textarea>
 <button onclick="sendSupport()">Отправить сообщение</button>
 <div id="supportResult" class="muted"></div>
 </div>
@@ -77,16 +143,17 @@ nav button.active{color:#ff3939}
 
 <nav>
 <button class="active" onclick="showPage('shop',this)">🛍 Магазин</button>
+<button onclick="showPage('grader',this)">🔴 BLACKGRADER</button>
 <button onclick="showPage('orders',this)">📦 Заказы</button>
 <button onclick="showPage('support',this)">💬 Поддержка</button>
 </nav>
 
 <script>
-const tg = window.Telegram?.WebApp;
+const tg=window.Telegram?.WebApp;
 tg?.ready();
 tg?.expand();
 
-const packages = [
+const packages=[
 {amount:50000,price:'2,75',stars:2},
 {amount:100000,price:'5,50',stars:3},
 {amount:200000,price:'11',stars:7},
@@ -95,166 +162,158 @@ const packages = [
 {amount:1000000,price:'55',stars:33}
 ];
 
-document.getElementById('products').innerHTML = packages.map(pack=>`
+document.getElementById('products').innerHTML=packages.map(pack=>`
 <div class="card">
 <strong>${pack.amount.toLocaleString('ru-RU')} вирт</strong>
 <div class="price">${pack.price} ₽</div>
-<div class="muted">BLACK RUSSIA</div>
-<div class="muted">${pack.stars} ⭐ Telegram Stars</div>
-
-<button onclick="createOrder(${pack.amount},this)">
-Купить за ⭐ Stars
-</button>
-
-<button class="other-payment"
-onclick="openOtherPayment(${pack.amount})">
-Оплатить другим способом
-</button>
+<div class="muted">BLACK RUSSIA · ${pack.stars} ⭐ Telegram Stars</div>
+<button onclick="createOrder(${pack.amount},this)">Купить за ⭐ Stars</button>
+<button class="other-payment" onclick="openOtherPayment(${pack.amount})">Оплатить другим способом</button>
 </div>`).join('');
 
 function openOtherPayment(amount){
- const url = window.location.origin + '/payment.html?amount=' + encodeURIComponent(amount);
-
- if(tg?.openLink){
-  tg.openLink(url);
- }else{
-  window.location.href = url;
- }
+const url=window.location.origin+'/payment.html?amount='+encodeURIComponent(amount);
+if(tg?.openLink)tg.openLink(url);else window.location.href=url;
 }
 
 async function createOrder(amount,button){
- const result=document.getElementById('paymentResult');
- const nickname=document.getElementById('nickname').value.trim();
- const bankAccount=document.getElementById('bankAccount').value.trim();
-
- if(!nickname){
-  result.textContent='Укажи игровой никнейм.';
-  document.getElementById('nickname').focus();
-  return;
- }
-
- if(!bankAccount){
-  result.textContent='Укажи игровой банковский счёт.';
-  document.getElementById('bankAccount').focus();
-  return;
- }
-
- if(!tg?.initData){
-  result.textContent='Открой магазин через Telegram-бота.';
-  return;
- }
-
- button.disabled=true;
- button.textContent='Создаём счёт...';
- result.textContent='';
-
- try{
-  const response=await fetch('/api/create-order',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({
-    initData:tg.initData,
-    packageAmount:amount,
-    gameNickname:nickname,
-    gameBankAccount:bankAccount
-   })
-  });
-
-  const data=await response.json();
-
-  if(!response.ok){
-   throw new Error(data.error||'Не удалось создать заказ');
-  }
-
-  result.innerHTML=
-   '✅ Заказ создан! Счёт отправлен в чат с ботом.<br>'+
-   'Вернись в чат, чтобы оплатить его Stars.';
-
-  button.textContent='Счёт отправлен';
-
- }catch(error){
-  result.textContent='Не удалось создать заказ: '+error.message;
-  button.disabled=false;
-  button.textContent='Попробовать снова';
- }
+const result=document.getElementById('paymentResult');
+const nickname=document.getElementById('nickname').value.trim();
+const bankAccount=document.getElementById('bankAccount').value.trim();
+if(!nickname){result.textContent='Укажи игровой никнейм.';return}
+if(!bankAccount){result.textContent='Укажи игровой банковский счёт.';return}
+if(!tg?.initData){result.textContent='Открой магазин через Telegram-бота.';return}
+button.disabled=true;
+button.textContent='Создаём счёт...';
+try{
+const response=await fetch('/api/create-order',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({initData:tg.initData,packageAmount:amount,gameNickname:nickname,gameBankAccount:bankAccount})
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||'Не удалось создать заказ');
+result.textContent='Заказ создан! Счёт отправлен в чат с ботом. Вернись в чат, чтобы оплатить Stars.';
+button.textContent='Счёт отправлен';
+}catch(error){
+result.textContent='Не удалось создать заказ: '+error.message;
+button.disabled=false;
+button.textContent='Попробовать снова';
+}
 }
 
 function showPage(id,btn){
- document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
- document.getElementById(id).classList.add('active');
- document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
- btn.classList.add('active');
- if(id==='orders')loadOrders();
+document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+document.getElementById(id).classList.add('active');
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+btn.classList.add('active');
+if(id==='orders')loadOrders();
 }
 
+let chance=20;
+let spinning=false;
+document.querySelectorAll('#chances button').forEach(btn=>{
+btn.addEventListener('click',()=>{
+if(spinning)return;
+document.querySelectorAll('#chances button').forEach(b=>b.classList.remove('selected'));
+btn.classList.add('selected');
+chance=Number(btn.dataset.chance);
+document.getElementById('chanceText').textContent=chance+'%';
+});
+});
+
+function spin(){
+if(spinning)return;
+spinning=true;
+const wheel=document.getElementById('wheel');
+const button=document.getElementById('spinButton');
+const result=document.getElementById('spinResult');
+button.disabled=true;
+result.textContent='Круг вращается...';
+const win=Math.random()*100<chance;
+const extra=360*(5+Math.floor(Math.random()*3));
+const stop=win?Math.random()*chance/100*360:180+Math.random()*180;
+wheel.style.transform='rotate('+(extra+stop)+'deg)';
+setTimeout(()=>{
+result.textContent=win?'🎉 ДЕМОНСТРАЦИОННЫЙ УСПЕХ!':'Неудача в демонстрационной попытке.';
+spinning=false;
+button.disabled=false;
+button.textContent='🔄 ПРОКРУТИТЬ ЕЩЁ РАЗ';
+},4300);
+}
+
+const servers=[
+'RED','GREEN','BLUE','YELLOW','ORANGE','PURPLE','WHITE','BLACK',
+'INDIGO','MAGENTA','AQUA','LIME','PINK','BROWN','SILVER','GOLD',
+'PLATINUM','CHILLI','CHERRY','CRIMSON','RUBY','EMERALD','SAPPHIRE',
+'AMETHYST','JADE','ONYX','AMBER','AZURE','CORAL','LAVENDER',
+'FUCHSIA','MINT','OLIVE','PEARL','SCARLET','TURQUOISE',
+'ATLANTIC','MIRAGE','ATLANTA','MIAMI','LAS VEGAS','NEW YORK',
+'LOS ANGELES','SAN FRANCISCO','CHICAGO','DETROIT','BOSTON',
+'PHOENIX','DALLAS','SEATTLE','DENVER','HOUSTON','PORTLAND',
+'ORLANDO','AUSTIN','SAN DIEGO','WASHINGTON','TORONTO','VANCOUVER',
+'LONDON','PARIS','BERLIN','ROME','MADRID','TOKYO','SEOUL',
+'SHANGHAI','ISTANBUL','DUBAI','MOSCOW','KIEV','MINSK','WARSAW',
+'PRAGUE','VIENNA','ATHENS','OSLO','STOCKHOLM','HELSINKI',
+'REYKJAVIK','TALLINN','RIGA','VILNIUS','ALMATY','ASTANA',
+'BISHKEK','TASHKENT'
+];
+
+const serverSelect=document.getElementById('serverSelect');
+function renderServers(filter=''){
+serverSelect.innerHTML='<option value="">Выбери сервер</option>';
+servers.forEach((name,index)=>{
+const label=name+' №'+(index+1);
+if(label.toLowerCase().includes(filter.toLowerCase())){
+const option=document.createElement('option');
+option.value=label;
+option.textContent=label;
+serverSelect.appendChild(option);
+}
+});
+}
+renderServers();
+document.getElementById('serverSearch').addEventListener('input',e=>renderServers(e.target.value));
+
 async function sendSupport(){
- const message=document.getElementById('supportMessage').value.trim();
- const result=document.getElementById('supportResult');
-
- if(!message){result.textContent='Напиши сообщение.';return}
- if(!tg?.initData){result.textContent='Открой магазин через Telegram-бота.';return}
-
- result.textContent='Отправляем...';
-
- try{
-  const response=await fetch('/api/support',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({initData:tg.initData,message})
-  });
-
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Ошибка');
-
-  result.textContent='✅ Сообщение отправлено!';
-  document.getElementById('supportMessage').value='';
-
- }catch(e){
-  result.textContent='Не удалось отправить. Попробуй позже.';
- }
+const message=document.getElementById('supportMessage').value.trim();
+const result=document.getElementById('supportResult');
+if(!message){result.textContent='Напиши сообщение.';return}
+if(!tg?.initData){result.textContent='Открой магазин через Telegram-бота.';return}
+result.textContent='Отправляем...';
+try{
+const response=await fetch('/api/support',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({initData:tg.initData,message})
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||'Ошибка');
+result.textContent='✅ Сообщение отправлено!';
+document.getElementById('supportMessage').value='';
+}catch(e){result.textContent='Не удалось отправить. Попробуй позже.'}
 }
 
 async function loadOrders(){
- const list=document.getElementById('ordersList');
-
- if(!tg?.initData){
-  list.textContent='Открой магазин через Telegram-бота.';
-  return;
- }
-
- list.textContent='Загружаем...';
-
- try{
-  const response=await fetch('/api/orders',{
-   method:'POST',
-   headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({initData:tg.initData})
-  });
-
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Ошибка');
-
-  if(!data.orders.length){
-   list.textContent='У тебя пока нет заказов.';
-   return;
-  }
-
-  list.innerHTML=data.orders.map(o=>{
-   let status='Ожидает оплаты';
-   if(o.status==='paid')status='Оплачен';
-   if(o.status==='cancelled')status='Отменён';
-
-   return `
-   <div style="border-bottom:1px solid #333;padding:12px 0">
-   <b>Заказ №${o.id}</b><br>
-   ${Number(o.package_amount).toLocaleString('ru-RU')} вирт<br>
-   ${o.stars_price} ⭐ · ${status}
-   </div>`;
-  }).join('');
-
- }catch(e){
-  list.textContent='Не удалось загрузить заказы.';
- }
+const list=document.getElementById('ordersList');
+if(!tg?.initData){list.textContent='Открой магазин через Telegram-бота.';return}
+list.textContent='Загружаем...';
+try{
+const response=await fetch('/api/orders',{
+method:'POST',
+headers:{'Content-Type':'application/json'},
+body:JSON.stringify({initData:tg.initData})
+});
+const data=await response.json();
+if(!response.ok)throw new Error(data.error||'Ошибка');
+if(!data.orders.length){list.textContent='У тебя пока нет заказов.';return}
+list.innerHTML=data.orders.map(o=>{
+let status='Ожидает оплаты';
+if(o.status==='paid')status='Оплачен';
+if(o.status==='cancelled')status='Отменён';
+return `<div style="border-bottom:1px solid #333;padding:12px 0"><b>Заказ №${o.id}</b><br>${Number(o.package_amount).toLocaleString('ru-RU')} вирт<br>${o.stars_price} ⭐ · ${status}</div>`;
+}).join('');
+}catch(e){list.textContent='Не удалось загрузить заказы.'}
 }
 </script>
 </body>
