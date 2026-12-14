@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -7,122 +8,135 @@
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#0b0b0d;color:#fff;font-family:Arial,sans-serif;padding:20px 16px 95px}
-.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:25px}
-.logo{font-size:27px;font-weight:900;color:#ff2638}
-.tag{color:#999;font-size:12px}
-.hero{background:linear-gradient(135deg,#291014,#151518);border:1px solid #542027;border-radius:20px;padding:22px;margin-bottom:20px}
-.hero h2{font-size:25px;margin:0 0 9px}
-.hero p{color:#aaa;font-size:14px;line-height:1.5}
-.card{background:#171719;border:1px solid #303034;border-radius:17px;padding:19px;margin-bottom:15px}
-h3{margin:0 0 15px}
-label{color:#aaa;font-size:14px}
-input,textarea{width:100%;margin-top:10px;padding:15px;background:#0d0d0f;border:1px solid #38383d;border-radius:12px;color:white;font-size:17px}
-.price{font-size:25px;color:#ff3043;font-weight:bold;margin:17px 0}
-button{border:0;border-radius:12px;padding:15px;background:#e52236;color:white;font-size:16px;font-weight:bold;width:100%}
-.secondary{background:#29292d;margin-top:10px}
-.page{display:none}
-.page.active{display:block}
-.nav{position:fixed;bottom:0;left:0;right:0;background:#151517;border-top:1px solid #333;display:flex;padding:10px 5px}
-.nav button{background:transparent;color:#aaa;font-size:12px;padding:10px 3px}
-.nav button.active{color:#ff3043}
-.hint{color:#888;font-size:12px;line-height:1.5}
+body{margin:0;background:#090909;color:#fff;font-family:Arial,sans-serif;padding-bottom:85px}
+header{padding:25px 20px;background:linear-gradient(135deg,#260707,#090909)}
+.logo{font-size:29px;font-weight:900;letter-spacing:3px}
+.logo span{color:#ef2929}
+.sub{color:#999;font-size:12px;margin-top:7px}
+main{padding:18px}
+h2{font-size:20px;margin:12px 0}
+.card{background:#171717;border:1px solid #292929;border-radius:15px;padding:17px;margin:12px 0}
+.price{font-size:23px;font-weight:bold;color:#ff3939;margin:9px 0}
+button{border:0;border-radius:10px;background:#d92222;color:white;padding:13px;font-weight:bold;width:100%;margin-top:10px}
+button:active{opacity:.7}
+input,textarea{width:100%;background:#101010;color:white;border:1px solid #333;border-radius:10px;padding:13px;margin:7px 0;font-size:15px}
+textarea{min-height:110px;resize:vertical}
+nav{position:fixed;bottom:0;left:0;right:0;background:#151515;border-top:1px solid #333;display:flex;justify-content:space-around;padding:12px 3px}
+nav button{background:transparent;color:#aaa;width:33%;margin:0;padding:8px 2px;font-size:12px}
+nav button.active{color:#ff3939}
+.page{display:none}.page.active{display:block}
+.muted{color:#999;font-size:13px;line-height:1.5}
 </style>
 </head>
 <body>
+<header>
+<div class="logo">TRUE <span>STORE</span></div>
+<div class="sub">BLACK RUSSIA · ИГРОВАЯ ВАЛЮТА</div>
+</header>
 
-<div class="header">
-<div>
-<div class="logo">TRUE STORE 🔥</div>
-<div class="tag">BLACK RUSSIA • GAME STORE</div>
-</div>
-</div>
+<main>
+<section id="shop" class="page active">
+<h2>🛍 Магазин</h2>
+<p class="muted">Выбери нужное количество игровой валюты.</p>
+<div id="products"></div>
+</section>
 
-<div id="shop" class="page active">
-<div class="hero">
-<h2>Добро пожаловать!</h2>
-<p>Покупка игровой валюты BLACK RUSSIA. Выбирай количество и оформляй заказ.</p>
-</div>
+<section id="orders" class="page">
+<h2>📦 Мои заказы</h2>
+<div id="ordersList" class="card">Загружаем заказы...</div>
+<button onclick="loadOrders()">Обновить</button>
+</section>
 
+<section id="support" class="page">
+<h2>💬 Поддержка</h2>
 <div class="card">
-<h3>🛒 Покупка виртов</h3>
-<label>Количество виртов</label>
-<input id="amount" type="number" placeholder="Например, 100000" min="100000" max="1000000" step="100000">
-<div class="hint">Минимум 100 000 • Максимум 1 000 000</div>
-<div class="price" id="price">0 ⭐</div>
-<button onclick="buy()">Продолжить</button>
-</div>
-
-<div class="card">
-<h3>⚡ Как купить?</h3>
-<p class="hint">1. Выбери количество виртов.<br>2. Проверь стоимость.<br>3. Следуй инструкциям оформления заказа.</p>
-</div>
-</div>
-
-<div id="orders" class="page">
-<div class="card">
-<h3>📦 Мои заказы</h3>
-<p class="hint" id="ordersText">Пока заказов нет.</p>
-</div>
-</div>
-
-<div id="support" class="page">
-<div class="card">
-<h3>💬 Поддержка TRUE STORE</h3>
-<p class="hint">Напиши нам сообщение по своему заказу.</p>
-<textarea id="supportMessage" rows="4" placeholder="Напиши свой вопрос..."></textarea>
+<p class="muted">Опиши свой вопрос. Сообщение попадёт администратору магазина.</p>
+<textarea id="supportMessage" placeholder="Напиши сообщение..."></textarea>
 <button onclick="sendSupport()">Отправить сообщение</button>
+<div id="supportResult" class="muted"></div>
 </div>
-</div>
+</section>
+</main>
 
-<div class="nav">
+<nav>
 <button class="active" onclick="showPage('shop',this)">🛍 Магазин</button>
 <button onclick="showPage('orders',this)">📦 Заказы</button>
 <button onclick="showPage('support',this)">💬 Поддержка</button>
-</div>
+</nav>
 
 <script>
-const tg=window.Telegram.WebApp;
-tg.ready();
-tg.expand();
+const tg = window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
 
-const amountInput=document.getElementById('amount');
-const priceOutput=document.getElementById('price');
+const packages = [
+[50000,2.75],
+[100000,5.50],
+[200000,11],
+[300000,16.50],
+[500000,27.50],
+[1000000,55]
+];
 
-function calculate(amount){
-return amount===1000000?45:amount/100000*4;
+document.getElementById('products').innerHTML = packages.map(([amount,price])=>`
+<div class="card">
+<strong>${amount.toLocaleString('ru-RU')} вирт</strong>
+<div class="price">${price.toFixed(2).replace('.',',')} ₽</div>
+<div class="muted">BLACK RUSSIA</div>
+<button onclick="unavailable()">Оформить заказ</button>
+</div>`).join('');
+
+function unavailable(){
+ alert('Оплата и оформление заказов пока подключаются. Скоро будет доступно!');
 }
 
-amountInput.addEventListener('input',()=>{
-const amount=Number(amountInput.value);
-priceOutput.textContent=
-amount>=100000&&amount<=1000000&&amount%100000===0
-?calculate(amount)+' ⭐':'0 ⭐';
-});
-
-function buy(){
-const amount=Number(amountInput.value);
-if(amount<100000||amount>1000000||amount%100000!==0){
-tg.showAlert('Введи сумму от 100000 до 1000000, кратную 100000.');
-return;
-}
-tg.showAlert('Стоимость заказа: '+calculate(amount)+' Stars. Оплата ещё настраивается.');
+function showPage(id,btn){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ btn.classList.add('active');
+ if(id==='orders')loadOrders();
 }
 
-function showPage(id,button){
-document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
-document.getElementById(id).classList.add('active');
-document.querySelectorAll('.nav button').forEach(b=>b.classList.remove('active'));
-button.classList.add('active');
+async function sendSupport(){
+ const message=document.getElementById('supportMessage').value.trim();
+ const result=document.getElementById('supportResult');
+ if(!message){result.textContent='Напиши сообщение.';return}
+ if(!tg?.initData){result.textContent='Открой магазин через Telegram-бота.';return}
+ result.textContent='Отправляем...';
+ try{
+  const response=await fetch('/api/support',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({initData:tg.initData,message})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error||'Ошибка');
+  result.textContent='✅ Сообщение отправлено!';
+  document.getElementById('supportMessage').value='';
+ }catch(e){result.textContent='Не удалось отправить. Попробуй позже.'}
 }
 
-function sendSupport(){
-const message=document.getElementById('supportMessage').value.trim();
-if(!message){
-tg.showAlert('Напиши сообщение.');
-return;
-}
-tg.showAlert('Форма поддержки пока подключается.');
+async function loadOrders(){
+ const list=document.getElementById('ordersList');
+ if(!tg?.initData){list.textContent='Открой магазин через Telegram-бота.';return}
+ list.textContent='Загружаем...';
+ try{
+  const response=await fetch('/api/orders',{
+   method:'POST',
+   headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({initData:tg.initData})
+  });
+  const data=await response.json();
+  if(!response.ok)throw new Error(data.error);
+  if(!data.orders.length){list.textContent='У тебя пока нет заказов.';return}
+  list.innerHTML=data.orders.map(o=>`
+   <div style="border-bottom:1px solid #333;padding:12px 0">
+   <b>Заказ №${o.id}</b><br>
+   ${Number(o.package_amount).toLocaleString('ru-RU')} вирт<br>
+   ${o.stars_price} ⭐ · ${o.status==='paid'?'Оплачен': 'Ожидает оплаты'}
+   </div>`).join('');
+ }catch(e){list.textContent='Не удалось загрузить заказы.'}
 }
 </script>
 </body>
