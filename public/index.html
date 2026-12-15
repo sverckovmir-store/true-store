@@ -361,8 +361,7 @@ function spinWheel(won,targetId){
   setTimeout(finish,5700);
  });
 }
-
-function chanceFor(stake,target){
+  function chanceFor(stake,target){
  stake=Number(stake);target=Number(target);
  if(!stake||!target)return 0;
  const anchors={
@@ -434,7 +433,7 @@ $('chanceMode').addEventListener('click',()=>setWinMode('chance'));
 $('upgradeButton').addEventListener('click',async()=>{
  if(wheelBusy)return;
  const stake=currentStakeValue();
- const inventoryId=stakeMode==='car'?$ ('sourceItem').value:null;
+ const inventoryId=stakeMode==='car'?$('sourceItem').value:null;
  const target=getChosenTarget(stake);
  const result=$('upgradeResult');
  result.textContent='';result.className='result';
@@ -604,4 +603,4 @@ if(!initData)showMessage('Открой BLACKGRADER через Telegram-бота'
 loadCatalog();loadInventory();loadBalance();
 </script>
 </body>
-</html>  
+</html>
