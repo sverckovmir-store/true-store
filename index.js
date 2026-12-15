@@ -1,4 +1,3 @@
-
 const TelegramBot = require('node-telegram-bot-api');
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
@@ -131,7 +130,6 @@ bot.onText(/\/start/, async (msg) => {
     }
   });
 });
-
 
 app.post('/api/catalog', async (req, res) => {
   try {
@@ -292,7 +290,6 @@ app.post('/api/admin/data', async (req, res) => {
     sendError(res, e, 'Ошибка админ-панели');
   }
 });
-
 app.post('/api/admin/save-item', async (req, res) => {
   try {
     const user = getUser(req);
