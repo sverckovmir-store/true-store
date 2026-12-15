@@ -621,7 +621,45 @@ app.get('/health', (req, res) => {
 });
 
 const PORT = process.env.PORT || 3000;
+// LOW ROULETTE API
+app.post('/api/roulette/low/spin', async (req, res) => {
+  try {
+    const user = getUser(req);
 
+    if (!user) {
+      return res.status(401).json({
+        ok: false,
+        error: 'Необходима авторизация'
+      });
+    }
+
+    const { data, error } = await supabase.rpc(
+      'spin_low_roulette',
+      {
+        p_telegram_id: Number(user.id)
+      }
+    );
+
+    if (error) {
+      console.error('LOW ROULETTE ERROR:', error);
+
+      return res.status(400).json({
+        ok: false,
+        error: 'Не удалось запустить рулетку'
+      });
+    }
+
+    return res.json(data);
+
+  } catch (error) {
+    console.error(error);
+
+    return res.status(500).json({
+      ok: false,
+      error: 'Внутренняя ошибка сервера'
+    });
+  }
+});
 app.listen(PORT, () => {
   console.log(`TRUE STORE запущен на порту ${PORT}`);
 });
