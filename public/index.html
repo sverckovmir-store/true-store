@@ -11,8 +11,7 @@
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;padding:15px}
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.logo{font-size:21px;font-weight:900;letter-spacing:1px}
-.logo span{color:var(--gold)}
+.logo{font-size:21px;font-weight:900;letter-spacing:1px}.logo span{color:var(--gold)}
 .balance{background:var(--panel);border:1px solid #333;border-radius:12px;padding:10px 12px;font-size:13px}
 .balance strong{color:var(--gold)}
 .tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:12px;margin-bottom:12px}
@@ -31,9 +30,6 @@ label{font-size:12px;color:#aaa}
 .item{display:flex;align-items:center;gap:12px;padding:11px;background:#202020;border-radius:12px;margin:8px 0}
 .item img{width:58px;height:58px;object-fit:cover;border-radius:9px;background:#333}
 .item-info{flex:1;min-width:0}.item-info strong{display:block;margin-bottom:5px}
-.item-actions{display:flex;flex-direction:column;gap:6px}
-.small{padding:8px 10px;font-size:12px;background:#333;color:white}
-.small.goldbtn{background:var(--gold);color:#111}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
 .product{background:#202020;border:1px solid #333;border-radius:12px;padding:10px;min-width:0}
 .product img{width:100%;height:105px;object-fit:cover;border-radius:8px;background:#333}
@@ -45,12 +41,21 @@ label{font-size:12px;color:#aaa}
 .hidden{display:none!important}
 hr{border:0;border-top:1px solid #333;margin:15px 0}
 #message{position:fixed;left:12px;right:12px;bottom:15px;background:#292929;padding:13px;border-radius:12px;text-align:center;display:none;z-index:20;box-shadow:0 4px 20px #000}
-.admin-tag{color:var(--gold);font-size:11px;font-weight:bold}
-.vip{color:var(--gold);font-weight:bold}
+.admin-tag,.vip{color:var(--gold);font-weight:bold}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:#191919;border:1px solid #393939;border-radius:14px;padding:12px;min-width:0}
+.tile h3{color:var(--gold);min-height:36px}
+.tile select,.tile input{margin-bottom:8px}
+.tile .muted{line-height:1.5}
+.chance{text-align:center;background:#202020;border-radius:12px;padding:13px;margin-top:10px}
+.chance strong{display:block;font-size:30px;color:var(--gold);margin:5px}
+.mode{display:flex;gap:6px;margin:8px 0}
+.mode button{flex:1;background:#292929;color:#aaa;font-size:11px;padding:9px 5px}
+.mode button.active{background:var(--gold);color:#111}
+@media(max-width:360px){body{padding:10px}.tiles{gap:7px}.tile{padding:9px}.tile h3{font-size:14px}}
 </style>
 </head>
 <body>
-
 <header>
   <div class="logo">BLACK<span>GRADER</span></div>
   <div class="balance">БАЛАНС: <strong id="balanceValue">—</strong></div>
@@ -65,26 +70,55 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
 </nav>
 
 <section class="page active" id="upgrade">
-  <h2>Апгрейд предмета</h2>
-  <div class="card">
-    <label>ИСХОДНЫЙ ПРЕДМЕТ</label>
-    <select id="sourceItem"><option value="">Выбери предмет из инвентаря</option></select>
-    <label>ЦЕЛЕВОЙ ПРЕДМЕТ</label>
-    <select id="targetItem"><option value="">Выбери предмет, который хочешь получить</option></select>
-    <div class="card" style="text-align:center;margin:10px 0 0">
-      <div class="muted">ШАНС УСПЕХА</div>
-      <strong id="sliderVal" style="font-size:30px;color:#f2c14e">—</strong>
-      <div class="muted">Шанс устанавливается администратором</div>
+  <h2>Апгрейд</h2>
+  <div class="tiles">
+    <div class="tile">
+      <h3>ТВОЯ СТАВКА</h3>
+      <div class="mode">
+        <button id="carMode" class="active">МАШИНА</button>
+        <button id="virtMode">ВИРТЫ</button>
+      </div>
+      <div id="carStake">
+        <label>МАШИНА ИЗ ИНВЕНТАРЯ</label>
+        <select id="sourceItem"><option value="">Выбери машину</option></select>
+        <div class="muted" id="sourcePrice">Стоимость ставки: —</div>
+      </div>
+      <div id="virtStake" class="hidden">
+        <label>СУММА СТАВКИ В ВИРТАХ</label>
+        <input id="stakeAmount" type="number" min="1" placeholder="Например, 20000">
+      </div>
     </div>
-    <button class="go" id="upgradeButton">АПГРЕЙД</button>
-    <div id="upgradeResult" class="result"></div>
+
+    <div class="tile">
+      <h3>ВОЗМОЖНЫЙ ВЫИГРЫШ</h3>
+      <div class="mode">
+        <button id="targetMode" class="active">МАШИНА</button>
+        <button id="chanceMode">ШАНС</button>
+      </div>
+      <div id="targetChoice">
+        <label>КАКУЮ МАШИНУ ХОЧЕШЬ?</label>
+        <select id="targetItem"><option value="">Выбери машину</option></select>
+      </div>
+      <div id="chanceChoice" class="hidden">
+        <label>ЖЕЛАЕМЫЙ ШАНС (%)</label>
+        <input id="desiredChance" type="number" min="1" max="90" value="40">
+        <div class="muted">Подберём машину с ближайшим шансом.</div>
+      </div>
+      <div class="chance">
+        <div class="muted">РАСЧЁТНЫЙ ШАНС</div>
+        <strong id="sliderVal">—</strong>
+        <div class="muted" id="targetPreview">Выбери ставку и выигрыш</div>
+      </div>
+    </div>
   </div>
-  <div class="notice">При неудаче исходный предмет сгорает. При успехе новый предмет появится в инвентаре. Администратор не теряет исходный предмет.</div>
+  <button class="go" id="upgradeButton">АПГРЕЙД</button>
+  <div id="upgradeResult" class="result"></div>
+  <div class="notice">В случае неудачи ставка сгорает. При успехе ты получаешь выбранную машину. Шанс рассчитывается по стоимости ставки и выбранной машины.</div>
 </section>
 
 <section class="page" id="shop">
-  <h2>Магазин предметов</h2>
-  <div class="muted" style="margin-bottom:12px">Покупка за Telegram Stars. Для администратора предметы бесплатны.</div>
+  <h2>Магазин машин</h2>
+  <div class="muted" style="margin-bottom:12px">Покупка за игровые вирты. Администратор получает машины бесплатно.</div>
   <div id="catalog" class="grid"></div>
   <hr>
   <h2>Покупка виртов</h2>
@@ -127,421 +161,339 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
   <div class="card">
     <h3>Твой VIP-баланс</h3>
     <div class="vip" style="font-size:30px">∞ ВИРТОВ</div>
-    <div class="muted">Бесконечный игровой баланс администратора.</div>
+    <div class="muted">Покупки машин бесплатны. Ставки в апгрейде работают по обычным правилам.</div>
   </div>
   <div class="card">
-    <h3>Добавить или изменить предмет</h3>
-    <label>ID предмета (уникальный)</label>
-    <input id="adminItemId" placeholder="Например: item_001">
-    <label>Название</label>
-    <input id="adminItemName" placeholder="Название предмета">
-    <label>Ссылка на изображение (https://)</label>
-    <input id="adminItemImage" placeholder="https://...">
-    <label>Цена покупки в Stars</label>
-    <input id="adminItemStars" type="number" min="1" placeholder="Например: 10">
-    <label>Цена продажи за вирты</label>
-    <input id="adminItemSell" type="number" min="0" placeholder="Например: 50000">
-    <label>Шанс апгрейда на этот предмет (%)</label>
-    <input id="adminItemChance" type="number" min="0" max="100" placeholder="Например: 35">
-    <button class="go" id="saveItem">СОХРАНИТЬ ПРЕДМЕТ</button>
+    <h3>Добавить или изменить машину</h3>
+    <label>ID машины</label><input id="adminItemId" placeholder="Например: car_001">
+    <label>Название</label><input id="adminItemName" placeholder="Название машины">
+    <label>Ссылка на изображение</label><input id="adminItemImage" placeholder="https://...">
+    <label>Цена покупки в виртах</label><input id="adminItemPrice" type="number" min="1" placeholder="Например: 20000">
+    <button class="go" id="saveItem">СОХРАНИТЬ МАШИНУ</button>
   </div>
   <div class="card">
-    <h3>Выдать предмет игроку</h3>
-    <label>Telegram ID игрока</label>
-    <input id="grantTelegramId" type="number" placeholder="Telegram ID">
-    <label>ID предмета из каталога</label>
-    <select id="grantItemId"><option value="">Выбери предмет</option></select>
-    <button class="go" id="grantItem">ВЫДАТЬ ПРЕДМЕТ</button>
+    <h3>Выдать машину игроку</h3>
+    <label>Telegram ID игрока</label><input id="grantTelegramId" type="number" placeholder="Telegram ID">
+    <label>ID машины</label><select id="grantItemId"><option value="">Выбери машину</option></select>
+    <button class="go" id="grantItem">ВЫДАТЬ МАШИНУ</button>
   </div>
-  <div class="card"><h3>Предметы каталога</h3><div id="adminCatalog"></div></div>
+  <div class="card"><h3>Каталог машин</h3><div id="adminCatalog"></div></div>
   <div class="card"><h3>Последние заказы</h3><div id="adminOrders"></div></div>
   <div class="card"><h3>Заявки на вывод</h3><div id="adminWithdrawals"></div></div>
-  <div class="card"><h3>Последние предметы игроков</h3><div id="adminInventory"></div></div>
+  <div class="card"><h3>Последние машины игроков</h3><div id="adminInventory"></div></div>
   <button class="secondary" id="refreshAdmin">ОБНОВИТЬ ДАННЫЕ</button>
 </section>
 
 <div id="message"></div>
 
 <script>
-const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+const tg=window.Telegram?.WebApp;
+if(tg){tg.ready();tg.expand();}
+const initData=tg?.initData||'';
+const telegramUser=tg?.initDataUnsafe?.user||{};
+const isAdmin=String(telegramUser.id||'')==='9070524391';
+const $=id=>document.getElementById(id);
+let catalog=[],inventory=[],withdrawals=[];
+let stakeMode='car',winMode='target';
 
-const initData = tg?.initData || '';
-const telegramUser = tg?.initDataUnsafe?.user || {};
-const isAdmin = String(telegramUser.id || '') === '9070524391';
-
-let catalog = [];
-let inventory = [];
-let withdrawals = [];
-
-const $ = id => document.getElementById(id);
-
-function showMessage(text) {
-  const box = $('message');
-  box.textContent = text;
-  box.style.display = 'block';
-  clearTimeout(window.messageTimer);
-  window.messageTimer = setTimeout(() => box.style.display = 'none', 3500);
+function showMessage(text){
+ const box=$('message');box.textContent=text;box.style.display='block';
+ clearTimeout(window.messageTimer);
+ window.messageTimer=setTimeout(()=>box.style.display='none',3500);
 }
+async function api(url,body={}){
+ const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,initData})});
+ let data;try{data=await response.json();}catch{throw new Error('Сервер вернул неправильный ответ');}
+ if(!response.ok||data.error)throw new Error(data.error||'Ошибка сервера');
+ return data;
+}
+function safeText(value){
+ return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function money(value){return Number(value||0).toLocaleString('ru-RU');}
+function switchPage(page){
+ document.querySelectorAll('.page').forEach(x=>x.classList.toggle('active',x.id===page));
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x.dataset.page===page));
+ if(page==='inventory')loadInventory();
+ if(page==='upgrade'){loadInventory();loadCatalog();}
+ if(page==='shop')loadCatalog();
+ if(page==='withdraw')loadWithdrawals();
+ if(page==='admin'&&isAdmin)loadAdmin();
+}
+document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>switchPage(b.dataset.page)));
+if(isAdmin)$('adminTab').classList.remove('hidden');
 
-async function api(url, body = {}) {
-  const response = await fetch(url, {
-    method:'POST',
-    headers:{'Content-Type':'application/json'},
-    body:JSON.stringify({...body, initData})
+async function loadBalance(){
+ try{
+  const d=await api('/api/balance');
+  $('balanceValue').textContent=d.admin?'∞':money(d.available);
+  if(d.admin)$('balanceValue').classList.add('vip');
+ }catch(e){showMessage(e.message);}
+}
+function normalizeInventory(rows){
+ return(rows||[]).map(r=>({id:r.id,item_id:r.item_id,created_at:r.created_at,...(r.item_catalog||{})}));
+}
+async function loadCatalog(){
+ try{
+  const d=await api('/api/catalog');catalog=d.items||[];
+  renderCatalog();renderTargetOptions();renderGrantOptions();updateUpgradePreview();
+ }catch(e){showMessage(e.message);}
+}
+function renderCatalog(){
+ $('catalog').innerHTML=catalog.length?catalog.map(i=>`
+ <div class="product">
+ ${i.image_url?`<img src="${safeText(i.image_url)}" alt="">`:'<div style="height:105px;background:#333;border-radius:8px"></div>'}
+ <strong>${safeText(i.name)}</strong>
+ <div class="muted">${isAdmin?'БЕСПЛАТНО ДЛЯ АДМИНА':`Цена: ${money(i.price)} вирт.`}</div>
+ <button onclick="buyItem('${safeText(i.id)}')">${isAdmin?'ЗАБРАТЬ БЕСПЛАТНО':'КУПИТЬ ЗА ВИРТЫ'}</button>
+ </div>`).join(''):'<div class="notice">В магазине пока нет машин.</div>';
+}
+function renderTargetOptions(){
+ const s=$('targetItem'),old=s.value;
+ s.innerHTML='<option value="">Выбери машину</option>'+catalog.map(i=>`<option value="${safeText(i.id)}">${safeText(i.name)} — ${money(i.price)} вирт.</option>`).join('');
+ if(catalog.some(i=>i.id===old))s.value=old;
+}
+function renderGrantOptions(){
+ $('grantItemId').innerHTML='<option value="">Выбери машину</option>'+catalog.map(i=>`<option value="${safeText(i.id)}">${safeText(i.name)} (${safeText(i.id)})</option>`).join('');
+}
+async function loadInventory(){
+ try{
+  const d=await api('/api/inventory');inventory=normalizeInventory(d.items||[]);
+  renderInventory();renderSourceOptions();updateUpgradePreview();
+ }catch(e){showMessage(e.message);}
+}
+function renderInventory(){
+ $('inventoryList').innerHTML=inventory.length?inventory.map(i=>`
+ <div class="item">
+ ${i.image_url?`<img src="${safeText(i.image_url)}" alt="">`:'<div style="width:58px;height:58px;background:#333;border-radius:9px"></div>'}
+ <div class="item-info"><strong>${safeText(i.name||i.item_id)}</strong><div class="muted">Можно использовать в апгрейде</div></div>
+ </div>`).join(''):'<div class="notice">Инвентарь пуст. Купи машину в магазине.</div>';
+}
+function renderSourceOptions(){
+ const s=$('sourceItem'),old=s.value;
+ s.innerHTML='<option value="">Выбери машину</option>'+inventory.map(i=>`<option value="${safeText(i.id)}">${safeText(i.name||i.item_id)}</option>`).join('');
+ if(inventory.some(i=>i.id===old))s.value=old;
+}
+window.buyItem=async function(itemId){
+ try{
+  const d=await api('/api/create-item-order',{itemId});
+  if(d.admin_free){showMessage('Машина добавлена бесплатно!');await loadInventory();return;}
+  showMessage('Покупка выполнена!');await loadBalance();await loadInventory();
+ }catch(e){showMessage(e.message);}
+};
+
+function chanceFor(stake,target){
+ stake=Number(stake);target=Number(target);
+ if(!stake||!target)return 0;
+ const anchors={
+  '20000:30000':75,'20000:60000':40,'20000:140000':25,
+  '20000:420000':10,'100000:420000':22,'200000:420000':40
+ };
+ const key=`${stake}:${target}`;
+ if(anchors[key]!==undefined)return anchors[key];
+ return Math.max(5,Math.min(90,Math.round(80*Math.pow(stake/target,.65)*100)/100));
+}
+function currentStakeValue(){
+ if(stakeMode==='virts')return Number($('stakeAmount').value||0);
+ const item=inventory.find(x=>x.id===$('sourceItem').value);
+ return Number(item?.price||0);
+}
+function getTargetForChance(stake,desired){
+ if(!stake||!catalog.length)return null;
+ return [...catalog].map(item=>({...item,actualChance:chanceFor(stake,item.price)}))
+  .sort((a,b)=>Math.abs(a.actualChance-desired)-Math.abs(b.actualChance-desired))[0]||null;
+}
+function getChosenTarget(stake){
+ if(winMode==='target')return catalog.find(x=>x.id===$('targetItem').value)||null;
+ return getTargetForChance(stake,Number($('desiredChance').value||0));
+}
+function updateUpgradePreview(){
+ const stake=currentStakeValue();
+ const target=getChosenTarget(stake);
+ const source=$('sourcePrice');
+ if(stakeMode==='car'){
+  const item=inventory.find(x=>x.id===$('sourceItem').value);
+  source.textContent=item?`Стоимость ставки: ${money(stake)} вирт.`:'Стоимость ставки: —';
+ }
+ if(!stake||stake<=0||!target){
+  $('sliderVal').textContent='—';$('targetPreview').textContent='Выбери ставку и выигрыш';return;
+ }
+ const chance=chanceFor(stake,target.price);
+ $('sliderVal').textContent=`${chance}%`;
+ $('targetPreview').textContent=`${target.name} · ${money(target.price)} вирт.`;
+}
+function setStakeMode(mode){
+ stakeMode=mode;
+ $('carMode').classList.toggle('active',mode==='car');
+ $('virtMode').classList.toggle('active',mode==='virts');
+ $('carStake').classList.toggle('hidden',mode!=='car');
+ $('virtStake').classList.toggle('hidden',mode!=='virts');
+ updateUpgradePreview();
+}
+function setWinMode(mode){
+ winMode=mode;
+ $('targetMode').classList.toggle('active',mode==='target');
+ $('chanceMode').classList.toggle('active',mode==='chance');
+ $('targetChoice').classList.toggle('hidden',mode!=='target');
+ $('chanceChoice').classList.toggle('hidden',mode!=='chance');
+ updateUpgradePreview();
+}
+$('carMode').addEventListener('click',()=>setStakeMode('car'));
+$('virtMode').addEventListener('click',()=>setStakeMode('virts'));
+$('targetMode').addEventListener('click',()=>setWinMode('target'));
+$('chanceMode').addEventListener('click',()=>setWinMode('chance'));
+['sourceItem','targetItem','stakeAmount','desiredChance'].forEach(id=>$(id).addEventListener('input',updateUpgradePreview));
+['sourceItem','targetItem'].forEach(id=>$(id).addEventListener('change',updateUpgradePreview));
+
+$('upgradeButton').addEventListener('click',async()=>{
+ const stake=currentStakeValue();
+ const inventoryId=stakeMode==='car'?$('sourceItem').value:null;
+ const target=getChosenTarget(stake);
+ const result=$('upgradeResult');
+ result.textContent='';result.className='result';
+ if(stakeMode==='car'&&!inventoryId)return showMessage('Выбери машину для ставки');
+ if(stakeMode==='virts'&&(!Number.isSafeInteger(stake)||stake<=0))return showMessage('Укажи корректную сумму виртов');
+ if(!target)return showMessage('Не удалось подобрать целевую машину');
+ if(stakeMode==='car'){
+  const source=inventory.find(x=>x.id===inventoryId);
+  if(source?.item_id===target.id)return showMessage('Нельзя улучшить машину в саму себя');
+ }
+ const chance=chanceFor(stake,target.price);
+ if(!confirm(`Ставка: ${money(stake)} вирт.\nВыигрыш: ${target.name}\nШанс успеха: ${chance}%\n\nСтавка сгорит и при проигрыше, и при победе. Продолжить?`))return;
+ $('upgradeButton').disabled=true;$('upgradeButton').textContent='КРУТИМ...';
+ try{
+  const data=await api('/api/upgrade',{
+   stakeType:stakeMode,
+   inventoryId,
+   stakeAmount:stakeMode==='virts'?stake:0,
+   targetItemId:winMode==='target'?target.id:null,
+   desiredChance:winMode==='chance'?Number($('desiredChance').value):null
   });
-  let data;
-  try { data = await response.json(); }
-  catch { throw new Error('Сервер вернул неправильный ответ'); }
-  if (!response.ok || data.error) throw new Error(data.error || 'Ошибка сервера');
-  return data;
-}
-
-function safeText(value) {
-  return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
-  })[char]);
-}
-
-function money(value) {
-  return Number(value || 0).toLocaleString('ru-RU');
-}
-
-function switchPage(page) {
-  document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.id === page));
-  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.page === page));
-
-  if (page === 'inventory') loadInventory();
-  if (page === 'upgrade') { loadInventory(); loadCatalog(); }
-  if (page === 'shop') loadCatalog();
-  if (page === 'withdraw') loadWithdrawals();
-  if (page === 'admin' && isAdmin) loadAdmin();
-}
-
-document.querySelectorAll('.tab').forEach(button => {
-  button.addEventListener('click', () => switchPage(button.dataset.page));
+  const actualChance=Number(data.chance??chance);
+  if(data.won){
+   result.textContent=`🎉 УСПЕХ! Получена машина: ${data.target_name||target.name}. Шанс был ${actualChance}%.`;
+   result.classList.add('success');
+  }else{
+   result.textContent=`Неудача. Ставка сгорела. Шанс успеха был ${actualChance}%.`;
+   result.classList.add('fail');
+  }
+  $('sourceItem').value='';
+  await Promise.all([loadInventory(),loadBalance(),loadCatalog()]);
+ }catch(e){
+  result.textContent=e.message;result.classList.add('fail');
+ }finally{
+  $('upgradeButton').disabled=false;$('upgradeButton').textContent='АПГРЕЙД';
+ }
 });
 
-if (isAdmin) {
-  $('adminTab').classList.remove('hidden');
-  $('balanceValue').textContent = '∞';
-  $('balanceValue').classList.add('vip');
-} else {
-  $('balanceValue').textContent = '—';
+function setupCurrencyPackages(){
+ const values=[...Array.from({length:10},(_,i)=>(i+1)*100000),...Array.from({length:9},(_,i)=>(i+2)*1000000)];
+ $('currencyAmount').innerHTML=values.map(v=>{
+  const stars=Math.ceil(v*33/1000000);
+  return `<option value="${v}">${money(v)} виртов — ${stars} ⭐</option>`;
+ }).join('');
 }
-
-function normalizeInventory(rows) {
-  return (rows || []).map(row => ({
-    id:row.id,
-    item_id:row.item_id,
-    created_at:row.created_at,
-    ...(row.item_catalog || {})
-  }));
-}
-
-async function loadCatalog() {
-  try {
-    const data = await api('/api/catalog');
-    catalog = data.items || [];
-    renderCatalog();
-    renderTargetOptions();
-    renderGrantOptions();
-  } catch(e) { showMessage(e.message); }
-}
-
-function renderCatalog() {
-  const root = $('catalog');
-  if (!catalog.length) {
-    root.innerHTML = '<div class="notice">В магазине пока нет предметов.</div>';
-    return;
-  }
-  root.innerHTML = catalog.map(item => `
-    <div class="product">
-      ${item.image_url ? `<img src="${safeText(item.image_url)}" alt="">` : '<div style="height:105px;background:#333;border-radius:8px"></div>'}
-      <strong>${safeText(item.name)}</strong>
-      <div class="muted">${isAdmin ? 'БЕСПЛАТНО ДЛЯ АДМИНА' : `Цена: ${money(item.stars_price)} ⭐`}</div>
-      <div class="muted">Шанс улучшения: ${Number(item.upgrade_chance)}%</div>
-      <button onclick="buyItem('${safeText(item.id)}')">${isAdmin ? 'ЗАБРАТЬ БЕСПЛАТНО' : 'КУПИТЬ'}</button>
-    </div>
-  `).join('');
-}
-
-function renderTargetOptions() {
-  const select = $('targetItem');
-  const current = select.value;
-  select.innerHTML = '<option value="">Выбери целевой предмет</option>' +
-    catalog.map(item => `<option value="${safeText(item.id)}">${safeText(item.name)} — ${Number(item.upgrade_chance)}%</option>`).join('');
-  if (catalog.some(item => item.id === current)) select.value = current;
-  updateChance();
-}
-
-function renderGrantOptions() {
-  $('grantItemId').innerHTML = '<option value="">Выбери предмет</option>' +
-    catalog.map(item => `<option value="${safeText(item.id)}">${safeText(item.name)} (${safeText(item.id)})</option>`).join('');
-}
-
-function updateChance() {
-  const target = catalog.find(item => item.id === $('targetItem').value);
-  $('sliderVal').textContent = target ? `${Number(target.upgrade_chance)}%` : '—';
-}
-$('targetItem').addEventListener('change', updateChance);
-
-async function loadInventory() {
-  try {
-    const data = await api('/api/inventory');
-    inventory = normalizeInventory(data.items || []);
-    $('balanceValue').textContent = isAdmin ? '∞' : '—';
-    $('inventoryCount') && ($('inventoryCount').textContent = inventory.length);
-    renderInventory();
-    renderSourceOptions();
-  } catch(e) { showMessage(e.message); }
-}
-
-function renderInventory() {
-  const root = $('inventoryList');
-  if (!inventory.length) {
-    root.innerHTML = '<div class="notice">Инвентарь пуст. Купи предмет в магазине.</div>';
-    return;
-  }
-  root.innerHTML = inventory.map(item => `
-    <div class="item">
-      ${item.image_url ? `<img src="${safeText(item.image_url)}" alt="">` : '<div style="width:58px;height:58px;background:#333;border-radius:9px"></div>'}
-      <div class="item-info">
-        <strong>${safeText(item.name || item.item_id)}</strong>
-        <div class="muted">Продажа: ${money(item.sell_price)} вирт.</div>
-      </div>
-      <div class="item-actions"><button class="small" onclick="sellItem('${safeText(item.id)}')">ПРОДАТЬ</button></div>
-    </div>
-  `).join('');
-}
-
-function renderSourceOptions() {
-  const select = $('sourceItem');
-  const current = select.value;
-  select.innerHTML = '<option value="">Выбери предмет из инвентаря</option>' +
-    inventory.map(item => `<option value="${safeText(item.id)}">${safeText(item.name || item.item_id)}</option>`).join('');
-  if (inventory.some(item => item.id === current)) select.value = current;
-}
-
-async function buyItem(itemId) {
-  try {
-    if (!tg) throw new Error('Открой приложение через Telegram');
-    const data = await api('/api/create-item-order', {itemId});
-    if (data.admin_free) {
-      showMessage('👑 Предмет добавлен бесплатно!');
-      await loadInventory();
-      return;
-    }
-    showMessage('Счёт отправлен в Telegram. Оплати его там.');
-  } catch(e) { showMessage(e.message); }
-}
-window.buyItem = buyItem;
-
-async function sellItem(inventoryId) {
-  if (!confirm('Продать этот предмет?')) return;
-  try {
-    await api('/api/sell-item', {inventoryId});
-    showMessage('Предмет продан!');
-    await loadInventory();
-  } catch(e) { showMessage(e.message); }
-}
-window.sellItem = sellItem;
-
-$('upgradeButton').addEventListener('click', async () => {
-  const inventoryId = $('sourceItem').value;
-  const targetItemId = $('targetItem').value;
-  const result = $('upgradeResult');
-  result.textContent = '';
-  result.className = 'result';
-
-  if (!inventoryId) return showMessage('Выбери исходный предмет');
-  if (!targetItemId) return showMessage('Выбери целевой предмет');
-
-  const source = inventory.find(item => item.id === inventoryId);
-  if (source && source.item_id === targetItemId) return showMessage('Нельзя улучшить предмет в самого себя');
-
-  $('upgradeButton').disabled = true;
-  $('upgradeButton').textContent = 'КРУТИМ...';
-
-  try {
-    const data = await api('/api/upgrade', {inventoryId,targetItemId});
-    if (data.won) {
-      result.textContent = `🎉 УСПЕХ! Получен предмет: ${data.target_name}`;
-      result.classList.add('success');
-    } else {
-      result.textContent = `Неудача. Предмет ${data.source_name} сгорел.`;
-      result.classList.add('fail');
-    }
-    await loadInventory();
-    await loadCatalog();
-  } catch(e) {
-    result.textContent = e.message;
-    result.classList.add('fail');
-  } finally {
-    $('upgradeButton').disabled = false;
-    $('upgradeButton').textContent = 'АПГРЕЙД';
-  }
+$('buyCurrency').addEventListener('click',async()=>{
+ try{
+  if(!tg)throw new Error('Открой приложение через Telegram');
+  const amount=Number($('currencyAmount').value);
+  const gameNickname=$('buyNickname').value.trim();
+  const gameBankAccount=$('buyBank').value.trim();
+  if(!gameNickname||!gameBankAccount)throw new Error('Заполни игровой ник и игровой банковский счёт');
+  await api('/api/create-order',{amount,gameNickname,gameBankAccount});
+  showMessage('Счёт отправлен в Telegram. Оплати его там.');
+ }catch(e){showMessage(e.message);}
 });
 
-function setupCurrencyPackages() {
-  const values = [
-    ...Array.from({length:10},(_,i)=>(i+1)*100000),
-    ...Array.from({length:9},(_,i)=>(i+2)*1000000)
-  ];
-  $('currencyAmount').innerHTML = values.map(value => {
-    const stars = Math.ceil(value * 33 / 1000000);
-    return `<option value="${value}">${money(value)} виртов — ${stars} ⭐</option>`;
-  }).join('');
+async function loadWithdrawals(){
+ try{
+  const d=await api('/api/withdrawals');withdrawals=d.withdrawals||[];renderWithdrawals();
+ }catch(e){showMessage(e.message);}
 }
-
-$('buyCurrency').addEventListener('click', async () => {
-  try {
-    if (!tg) throw new Error('Открой приложение через Telegram');
-    const amount = Number($('currencyAmount').value);
-    const gameNickname = $('buyNickname').value.trim();
-    const gameBankAccount = $('buyBank').value.trim();
-    if (!gameNickname || !gameBankAccount) throw new Error('Заполни игровой ник и игровой банковский счёт');
-    await api('/api/create-order',{amount,gameNickname,gameBankAccount});
-    showMessage('Счёт отправлен в Telegram. Оплати его там.');
-  } catch(e) { showMessage(e.message); }
-});
-
-async function loadWithdrawals() {
-  try {
-    const data = await api('/api/withdrawals');
-    withdrawals = data.withdrawals || [];
-    renderWithdrawals();
-  } catch(e) { showMessage(e.message); }
+function renderWithdrawals(){
+ $('withdrawalList').innerHTML=withdrawals.length?withdrawals.map(i=>`
+ <div class="card"><strong>${money(i.amount)} виртов</strong>
+ <div class="muted">Сервер: ${safeText(i.game_server)}</div>
+ <div class="muted">Статус: ${safeText(i.status)}</div></div>`).join(''):'<div class="notice">Заявок пока нет.</div>';
 }
-
-function renderWithdrawals() {
-  const root = $('withdrawalList');
-  if (!withdrawals.length) {
-    root.innerHTML = '<div class="notice">Заявок пока нет.</div>';
-    return;
-  }
-  root.innerHTML = withdrawals.map(item => `
-    <div class="card">
-      <strong>${money(item.amount)} виртов</strong>
-      <div class="muted">Сервер: ${safeText(item.game_server)}</div>
-      <div class="muted">Статус: ${safeText(item.status)}</div>
-    </div>
-  `).join('');
-}
-
-$('withdrawButton').addEventListener('click', async () => {
-  try {
-    const amount = Number($('withdrawAmount').value);
-    const gameNickname = $('withdrawNickname').value.trim();
-    const gameBankAccount = $('withdrawBank').value.trim();
-    const gameServer = $('withdrawServer').value.trim();
-    if (!amount || amount <= 0) throw new Error('Укажи сумму');
-    if (!gameNickname || !gameBankAccount || !gameServer) throw new Error('Заполни все поля');
-    await api('/api/create-withdrawal',{amount,gameNickname,gameBankAccount,gameServer});
-    showMessage('Заявка отправлена администратору!');
-    $('withdrawAmount').value = '';
-    await loadWithdrawals();
-  } catch(e) { showMessage(e.message); }
+$('withdrawButton').addEventListener('click',async()=>{
+ try{
+  const amount=Number($('withdrawAmount').value);
+  const gameNickname=$('withdrawNickname').value.trim();
+  const gameBankAccount=$('withdrawBank').value.trim();
+  const gameServer=$('withdrawServer').value.trim();
+  if(!Number.isSafeInteger(amount)||amount<=0)throw new Error('Укажи корректную сумму');
+  if(!gameNickname||!gameBankAccount||!gameServer)throw new Error('Заполни все поля');
+  await api('/api/create-withdrawal',{amount,gameNickname,gameBankAccount,gameServer});
+  showMessage('Заявка отправлена администратору!');
+  $('withdrawAmount').value='';await loadWithdrawals();await loadBalance();
+ }catch(e){showMessage(e.message);}
 });
 
 /* АДМИН-ПАНЕЛЬ */
-async function loadAdmin() {
-  if (!isAdmin) return;
-  try {
-    await api('/api/admin/infinite-balance');
-    const data = await api('/api/admin/data');
-
-    $('adminCatalog').innerHTML = (data.items || []).map(item => `
-      <div class="item">
-        <div class="item-info">
-          <strong>${safeText(item.name)}</strong>
-          <div class="muted">ID: ${safeText(item.id)}</div>
-          <div class="muted">${money(item.stars_price)} ⭐ · Шанс ${Number(item.upgrade_chance)}%</div>
-        </div>
-        <button class="small goldbtn" onclick="editAdminItem('${safeText(item.id)}')">ИЗМЕНИТЬ</button>
-      </div>
-    `).join('') || '<div class="muted">Предметов нет</div>';
-
-    $('adminOrders').innerHTML = (data.orders || []).map(order => `
-      <div class="notice">Заказ #${safeText(order.id)} · ${safeText(order.order_type)} · ${safeText(order.status)}
-      <br>Игрок: ${safeText(order.telegram_user_id)}<br>Сумма: ${money(order.amount)}</div>
-    `).join('') || '<div class="muted">Заказов нет</div>';
-
-    $('adminWithdrawals').innerHTML = (data.withdrawals || []).map(item => `
-      <div class="notice">${money(item.amount)} виртов · ${safeText(item.status)}
-      <br>Игрок: ${safeText(item.telegram_id)}
-      <br>Ник: ${safeText(item.game_nickname)}
-      <br>Сервер: ${safeText(item.game_server)}</div>
-    `).join('') || '<div class="muted">Заявок нет</div>';
-
-    $('adminInventory').innerHTML = (data.inventory || []).map(item => `
-      <div class="notice">Игрок: ${safeText(item.telegram_id)}
-      <br>Предмет: ${safeText(item.item_catalog?.name || item.item_id)}</div>
-    `).join('') || '<div class="muted">Инвентарь пуст</div>';
-
-    catalog = data.items || [];
-    renderTargetOptions();
-    renderGrantOptions();
-    $('balanceValue').textContent = '∞';
-  } catch(e) { showMessage(e.message); }
+async function loadAdmin(){
+ if(!isAdmin)return;
+ try{
+  const d=await api('/api/admin/data');
+  catalog=d.items||[];
+  $('adminCatalog').innerHTML=catalog.map(i=>`
+   <div class="item"><div class="item-info"><strong>${safeText(i.name)}</strong>
+   <div class="muted">ID: ${safeText(i.id)} · Цена: ${money(i.price)} вирт.</div></div>
+   <button class="small" onclick="editAdminItem('${safeText(i.id)}')">ИЗМЕНИТЬ</button></div>
+  `).join('')||'<div class="muted">Машин нет</div>';
+  $('adminOrders').innerHTML=(d.orders||[]).map(o=>`
+   <div class="notice">Заказ #${safeText(o.id)} · ${safeText(o.order_type)} · ${safeText(o.status)}
+   <br>Игрок: ${safeText(o.telegram_user_id)}<br>Сумма: ${money(o.amount)}</div>
+  `).join('')||'<div class="muted">Заказов нет</div>';
+  $('adminWithdrawals').innerHTML=(d.withdrawals||[]).map(i=>`
+   <div class="notice">${money(i.amount)} виртов · ${safeText(i.status)}
+   <br>Игрок: ${safeText(i.telegram_id)}
+   <br>Ник: ${safeText(i.game_nickname)}
+   <br>Сервер: ${safeText(i.game_server)}</div>
+  `).join('')||'<div class="muted">Заявок нет</div>';
+  $('adminInventory').innerHTML=(d.inventory||[]).map(i=>`
+   <div class="notice">Игрок: ${safeText(i.telegram_id)}
+   <br>Машина: ${safeText(i.item_catalog?.name||i.item_id)}</div>
+  `).join('')||'<div class="muted">Инвентарь пуст</div>';
+  renderGrantOptions();
+  $('balanceValue').textContent='∞';
+ }catch(e){showMessage(e.message);}
 }
-
-window.editAdminItem = function(id) {
-  const item = catalog.find(x => x.id === id);
-  if (!item) return;
-  $('adminItemId').value = item.id;
-  $('adminItemName').value = item.name || '';
-  $('adminItemImage').value = item.image_url || '';
-  $('adminItemStars').value = item.stars_price ?? 1;
-  $('adminItemSell').value = item.sell_price ?? 0;
-  $('adminItemChance').value = item.upgrade_chance ?? 50;
-  showMessage('Данные предмета загружены в форму');
-  window.scrollTo({top:0,behavior:'smooth'});
+window.editAdminItem=function(id){
+ const i=catalog.find(x=>x.id===id);if(!i)return;
+ $('adminItemId').value=i.id;$('adminItemName').value=i.name||'';
+ $('adminItemImage').value=i.image_url||'';$('adminItemPrice').value=i.price||'';
+ showMessage('Данные машины загружены в форму');
+ window.scrollTo({top:0,behavior:'smooth'});
 };
-
-$('saveItem').addEventListener('click', async () => {
-  try {
-    if (!isAdmin) throw new Error('Нет доступа');
-    const item = {
-      id:$('adminItemId').value.trim(),
-      name:$('adminItemName').value.trim(),
-      image_url:$('adminItemImage').value.trim(),
-      stars_price:Number($('adminItemStars').value),
-      sell_price:Number($('adminItemSell').value || 0),
-      upgrade_chance:Number($('adminItemChance').value)
-    };
-    await api('/api/admin/save-item',item);
-    showMessage('Предмет сохранён!');
-    await loadCatalog();
-    await loadAdmin();
-  } catch(e) { showMessage(e.message); }
+$('saveItem').addEventListener('click',async()=>{
+ try{
+  if(!isAdmin)throw new Error('Нет доступа');
+  const item={
+   id:$('adminItemId').value.trim(),
+   name:$('adminItemName').value.trim(),
+   image_url:$('adminItemImage').value.trim(),
+   price:Number($('adminItemPrice').value)
+  };
+  if(!item.id||!item.name||!Number.isSafeInteger(item.price)||item.price<=0)throw new Error('Заполни ID, название и корректную цену');
+  await api('/api/admin/save-item',item);
+  showMessage('Машина сохранена!');await loadCatalog();await loadAdmin();
+ }catch(e){showMessage(e.message);}
 });
-
-$('grantItem').addEventListener('click', async () => {
-  try {
-    if (!isAdmin) throw new Error('Нет доступа');
-    const telegramId = Number($('grantTelegramId').value);
-    const itemId = $('grantItemId').value;
-    if (!telegramId || !itemId) throw new Error('Укажи Telegram ID и предмет');
-    await api('/api/admin/grant-item',{telegramId,itemId});
-    showMessage('Предмет выдан игроку!');
-    $('grantTelegramId').value = '';
-    await loadAdmin();
-  } catch(e) { showMessage(e.message); }
+$('grantItem').addEventListener('click',async()=>{
+ try{
+  if(!isAdmin)throw new Error('Нет доступа');
+  const telegramId=Number($('grantTelegramId').value),itemId=$('grantItemId').value;
+  if(!telegramId||!itemId)throw new Error('Укажи Telegram ID и машину');
+  await api('/api/admin/grant-item',{telegramId,itemId});
+  showMessage('Машина выдана игроку!');$('grantTelegramId').value='';await loadAdmin();
+ }catch(e){showMessage(e.message);}
 });
-
 $('refreshAdmin').addEventListener('click',loadAdmin);
 
 setupCurrencyPackages();
-
-if (!initData) showMessage('Открой BLACKGRADER через Telegram-бота');
-
-if (isAdmin) {
-  api('/api/admin/infinite-balance').catch(e => showMessage(e.message));
-}
-
-loadCatalog();
-loadInventory();
+if(!initData)showMessage('Открой BLACKGRADER через Telegram-бота');
+loadCatalog();loadInventory();loadBalance();
 </script>
 </body>
 </html>
