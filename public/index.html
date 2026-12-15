@@ -2,686 +2,183 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#09090d">
-<title>TRUE STORE</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BLACKGRADER</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-<!--
- КАК ДОБАВИТЬ ФОТО МАШИН: положи файлы в public/img/cars/ (priora.webp, bmw.webp, mercedes.webp)
- или поменяй пути в массиве ITEMS внизу файла. Пока файла нет, показывается векторный силуэт.
- Стоимости в ITEMS — демонстрационные значения, замени на свои.
--->
 <style>
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-:root{--red:#ed2525;--bg:#09090d;--panel:#14141b;--line:#292933;--gold:#f2c14e;--green:#22d366;--sab:env(safe-area-inset-bottom,0px)}
-body{margin:0;background:radial-gradient(ellipse at 50% -10%,#1d1d26,var(--bg) 55%) fixed;color:#f5f5f7;font-family:-apple-system,"SF Pro Display","Helvetica Neue",Arial,sans-serif;padding-bottom:calc(75px + var(--sab));-webkit-font-smoothing:antialiased}
-header{min-height:65px;padding:env(safe-area-inset-top,0px) 18px 0;background:#101016;border-bottom:1px solid #292933;display:flex;align-items:center}
-.logo{font-size:23px;font-weight:900;letter-spacing:2px}
-.logo span{color:var(--red)}
-.sub{font-size:10px;color:#888;letter-spacing:2px;margin-top:3px}
-main{max-width:1100px;margin:auto;padding:15px}
-.page{display:none}.page.active{display:block}
-h2{font-size:19px;margin:12px 0}
-.muted{color:#92929d;font-size:12px;line-height:1.5}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px;margin:10px 0}
-button{border:0;border-radius:6px;background:var(--red);color:#fff;padding:12px;font-weight:bold;cursor:pointer;font-family:inherit}
-button:disabled{opacity:.5;cursor:default}
-input,textarea{width:100%;background:#0d0d13;color:#fff;border:1px solid #34343e;border-radius:6px;padding:12px;margin:7px 0;font-size:16px;font-family:inherit}
-textarea{min-height:100px}
-nav{position:fixed;bottom:0;left:0;right:0;background:#111117;border-top:1px solid #30303a;display:flex;justify-content:center;z-index:10;padding-bottom:var(--sab)}
-nav button{background:transparent;color:#999;border-radius:0;width:25%;max-width:180px;padding:15px 3px;font-size:12px}
-nav button.active{color:#fff;border-bottom:2px solid var(--red)}
-.price{font-size:23px;font-weight:bold;color:#ff4545;margin:8px 0}
-.result{font-size:13px;margin-top:10px;line-height:1.5}
-.other-payment{background:#24242d;border:1px solid #444}
-.shop-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
-.shop-grid .card{margin:0}
-.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.live-dot{font-size:10px;color:#ff5555;letter-spacing:1px}
-.live-dot:before{content:"";display:inline-block;width:7px;height:7px;background:#e33;border-radius:50%;margin-right:6px}
-
-/* ===== Апгрейдер ===== */
-.gwrap{display:grid;grid-template-columns:150px minmax(0,1fr);gap:12px;margin-top:10px;align-items:start}
-.panel{position:relative;min-width:0;padding:12px;border:1px solid #30303b;border-radius:14px;background:repeating-linear-gradient(90deg,#ffffff06 0 1px,transparent 1px 4px),linear-gradient(160deg,#1e1e26,#0d0d12);box-shadow:inset 0 1px 0 #ffffff14,0 10px 30px #0009}
-.ptitle{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;font-weight:800;color:#d7d7df;margin:2px 0 10px}
-.hlist{display:flex;flex-direction:column;gap:8px}
-.arena{display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,380px) minmax(0,1fr);gap:12px;align-items:center}
-.slot .lbl{font-size:11px;color:#9a9aa6;margin-bottom:6px}
-.stage{display:flex;justify-content:center}
-.controls{display:grid;grid-template-columns:1fr minmax(180px,240px) 1fr;gap:14px;align-items:center;margin-top:10px}
-.slider label{display:flex;justify-content:space-between;font-size:12px;color:#aaa}
-.slider input{-webkit-appearance:none;appearance:none;height:6px;padding:0;margin:12px 0 4px;border:0;border-radius:3px;background:linear-gradient(90deg,var(--red) var(--pct,50%),#2a2a33 var(--pct,50%))}
-.slider input::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--red);box-shadow:0 0 8px #ed252580}
-.slider input::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid var(--red)}
-.lists{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
-.igrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;max-height:340px;overflow:auto;align-content:start}
-.icard{min-width:0;overflow:hidden;cursor:pointer;border:1px solid #30303b;border-bottom-width:3px;border-radius:9px;background:linear-gradient(145deg,#22222c,#111117);transition:border-color .2s,transform .15s}
-.icard:active{transform:scale(.97)}
-.icard.t0{border-bottom-color:#6b6b78}.icard.t1{border-bottom-color:#c93b3b}.icard.t2{border-bottom-color:#ff7a2f}.icard.t3{border-bottom-color:var(--gold)}
-.icard.selected{border-color:#f33;box-shadow:0 0 14px #f333383a}
-.icard.dim{opacity:.35;pointer-events:none}
-.icard.hw{border-color:var(--green)}.icard.hl{opacity:.65}
-.inf{padding:8px}
-.nm{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.vl{color:#ff5555;font-size:12px;margin-top:4px}
-.pr{display:flex;align-items:center;gap:4px;color:#ff6b6b;font-size:12px;font-weight:700;margin-top:4px}
-.coin{width:14px;height:14px;flex:none}
-.ch{color:#aab;font-size:11px;margin-top:3px}
-.gain{font-size:11px;color:#9aa;margin-top:3px}
-.art{position:relative;aspect-ratio:16/10;overflow:hidden;background:radial-gradient(ellipse at 50% 85%,#34343f,#15151c 70%)}
-.art svg{position:absolute;left:11%;top:8%;width:78%;height:84%;opacity:.92}
-.art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.art:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#111118 0%,transparent 55%);pointer-events:none}
-.dial{--arc:#ffc61a;--s:min(80vw,360px);position:relative;width:var(--s);height:var(--s);transition:filter .4s}
-.dial svg{position:absolute;inset:0;width:100%;height:100%}
-.needle{position:absolute;inset:0;transform-origin:50% 50%;will-change:transform;filter:drop-shadow(0 0 4px #fff8)}
-.hub{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none}
-.hub b{font-size:calc(var(--s)*.17);font-weight:900;text-shadow:0 0 14px var(--arc)}
-.hub small{font-size:calc(var(--s)*.036);letter-spacing:.2em;color:#a5a5b0;margin-top:4px}
-#chanceArc{stroke:var(--arc);transition:stroke-dasharray .5s,stroke .4s;filter:drop-shadow(0 0 5px var(--arc))}
-.dial.spin{filter:drop-shadow(0 0 16px #ffc61a60)}
-.dial.win{--arc:var(--green);filter:drop-shadow(0 0 24px #22d36699)}.dial.win .hub b{color:#7dffae}
-.dial.lose{--arc:#ed2525;filter:drop-shadow(0 0 24px #ed2525aa)}.dial.lose .hub b{color:#ff8a8a}
-.presets{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
-.pb{background:#24242e;border:1px solid #3a3a45;padding:10px 12px;font-size:13px;min-width:48px}
-.pb.on{background:#681b1b;border-color:#f33}
-.go{width:100%;padding:15px;font-size:16px;letter-spacing:3px;background:linear-gradient(180deg,#ff3b3b,#a51414);box-shadow:0 6px 22px #ed252550,inset 0 1px 0 #ffffff40}
-.hint{font-size:12px;color:#aaa;line-height:1.5;margin-top:10px;text-align:center;min-height:18px}
-.chips{display:flex;gap:6px}
-.chip{background:#24242e;border:1px solid #3a3a45;padding:6px 10px;font-size:12px;color:#bbb}
-.chip.on{background:#681b1b;border-color:#f33;color:#fff}
-.busy .igrid,.busy .presets,.busy .chips,.busy .slider{pointer-events:none;opacity:.55}
-.notice{background:#17171e;border:1px solid #34343e;padding:10px;border-radius:8px;color:#aaa;font-size:11px;line-height:1.6;margin-top:14px}
-
-/* ===== Результат ===== */
-.modal{position:fixed;inset:0;z-index:50;background:#000c;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:18px}
-.modal.show{display:flex}
-.rbox{width:100%;max-width:340px;text-align:center;border-radius:16px;padding:18px;background:linear-gradient(160deg,#21212b,#0c0c11);border:1px solid #3a3a46;animation:pop .45s cubic-bezier(.2,1.3,.3,1)}
-.rbox.win{border-color:var(--green);box-shadow:0 0 50px #22d36640}
-.rbox.lose{border-color:var(--red);box-shadow:0 0 50px #ed252545}
-.rbox h3{margin:0 0 12px;font-size:22px;letter-spacing:1px}
-.rbox.win h3{color:var(--green)}.rbox.lose h3{color:#ff5555}
-.rbox .art{border-radius:10px;margin-bottom:10px}
-.rbox.lose .art{filter:grayscale(1) brightness(.7)}
-.rbtns{display:flex;gap:8px;margin-top:14px}
-.rbtns button{flex:1}
-.alt{background:#2a2a34}
-@keyframes pop{from{transform:scale(.8);opacity:0}}
-
-@media(max-width:900px){
- .gwrap{grid-template-columns:1fr}.hist{display:none}
-}
-@media(max-width:760px){
- main{padding:10px}
- .panel{padding:10px}
- .arena{grid-template-columns:minmax(0,1fr) 160px minmax(0,1fr);gap:6px}
- .dial{--s:160px}
- .slot .lbl{font-size:10px}
- .slot .inf{padding:6px}.slot .nm{font-size:11px}.slot .pr{font-size:10px}
- .controls{grid-template-columns:1fr;gap:10px}
- .presets{justify-content:center}
- .lists{grid-template-columns:1fr}
- .igrid{grid-template-columns:repeat(3,minmax(0,1fr));max-height:none}
-}
-@media(prefers-reduced-motion:reduce){.rbox{animation:none}}
+*{box-sizing:border-box}
+body{margin:0;background:#09090d;color:white;font-family:Arial,sans-serif;padding:16px}
+h1{color:#ff3030;text-align:center;margin:10px 0 20px}
+.panel{background:#15151d;border:1px solid #30303a;border-radius:14px;padding:16px;margin-bottom:15px}
+h3{margin-top:0}
+select,input,textarea{width:100%;padding:13px;margin:8px 0;background:#09090d;color:white;border:1px solid #41414d;border-radius:8px;font-size:16px}
+button{background:#e32636;color:white;border:0;border-radius:9px;padding:13px;font-size:16px;font-weight:bold;width:100%;margin-top:8px}
+button:active{opacity:.7}
+.muted{color:#999;font-size:13px}
+#chanceValue{color:#ff4545;font-size:28px;font-weight:bold;text-align:center}
+#wheel{width:220px;height:220px;border:9px solid #353541;border-radius:50%;margin:15px auto;display:flex;align-items:center;justify-content:center;background:conic-gradient(#e32636 0 25%,#252530 25% 50%,#e32636 50% 75%,#252530 75%);transition:transform 2.5s cubic-bezier(.15,.7,.15,1)}
+#needle{font-size:45px}
+#result{font-size:20px;text-align:center;margin-top:12px}
+.history-item{padding:10px;border-bottom:1px solid #333;font-size:14px}
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
- <defs><linearGradient id="cg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7d7d89"/><stop offset=".55" stop-color="#2b2b33"/><stop offset="1" stop-color="#121217"/></linearGradient></defs>
- <symbol id="ico-car" viewBox="0 0 200 90">
-  <path d="M10 66L14 54Q16 47 26 45L58 40L78 21Q82 17 90 17L132 17Q140 17 146 23L162 40L186 46Q196 48 196 58L196 66Z" fill="url(#cg)" stroke="#8a8a96" stroke-width="1.2"/>
-  <path d="M82 25L92 22L113 22L113 39L68 39Z" fill="#0b0b0f" opacity=".75"/>
-  <path d="M120 22L134 22Q138 22 141 26L151 39L120 39Z" fill="#0b0b0f" opacity=".75"/>
-  <path d="M18 56H190" stroke="#ed2525" stroke-width="2" opacity=".85"/>
-  <circle cx="52" cy="66" r="14" fill="#0a0a0d" stroke="#8a8a96" stroke-width="3"/><circle cx="52" cy="66" r="6" fill="#4a4a55"/>
-  <circle cx="154" cy="66" r="14" fill="#0a0a0d" stroke="#8a8a96" stroke-width="3"/><circle cx="154" cy="66" r="6" fill="#4a4a55"/>
- </symbol>
- <symbol id="ico-coin" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="#c71f1f" stroke="#ff6b6b" stroke-width="1.5"/><text x="10" y="14" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="Arial,sans-serif">В</text></symbol>
- <symbol id="ico-virt" viewBox="0 0 100 100">
-  <rect x="22" y="62" width="56" height="14" fill="#8e1717"/><ellipse cx="50" cy="76" rx="28" ry="9" fill="#8e1717"/><ellipse cx="50" cy="62" rx="28" ry="9" fill="#c71f1f"/>
-  <rect x="22" y="46" width="56" height="14" fill="#a51a1a"/><ellipse cx="50" cy="46" rx="28" ry="9" fill="#ff3b3b"/>
-  <text x="50" y="50" text-anchor="middle" font-size="13" font-weight="900" fill="#fff" font-family="Arial,sans-serif">В</text>
- </symbol>
-</svg>
 
-<header>
- <div>
-  <div class="logo">TRUE <span>STORE</span></div>
-  <div class="sub">BLACK RUSSIA · GAME ITEMS</div>
- </div>
-</header>
+<h1>BLACKGRADER</h1>
 
-<main>
-<section id="shop" class="page active">
- <h2>Магазин</h2>
- <p class="muted">Перед покупкой заполни данные своего персонажа.</p>
- <div class="card">
-  <strong>Данные персонажа</strong>
-  <input id="nickname" maxlength="50" placeholder="Игровой никнейм">
-  <input id="bankAccount" maxlength="100" placeholder="Игровой банковский счёт">
-  <p class="muted">Банковский счёт персонажа должен быть от 3-го уровня.</p>
- </div>
- <p class="muted">Выбери количество игровой валюты.</p>
- <div id="products" class="shop-grid"></div>
- <div id="paymentResult" class="result"></div>
-</section>
+<div class="panel">
+<h3>Твой инвентарь</h3>
+<select id="source">
+<option value="priora">LADA Priora</option>
+<option value="v100000">100 000 вирт</option>
+<option value="v200000">200 000 вирт</option>
+<option value="bmw">BMW</option>
+</select>
+<p class="muted">Выбери предмет, который отдаёшь.</p>
+</div>
 
-<section id="grader" class="page">
- <div class="head">
-  <div><h2>BLACKGRADER</h2><div class="muted">Апгрейд предметов BLACK RUSSIA</div></div>
-  <div style="display:flex;align-items:center;gap:10px"><span class="live-dot">ДЕМО</span><button class="chip" id="soundBtn" onclick="toggleSound()">🔊 Звук</button></div>
- </div>
+<div class="panel">
+<h3>Желаемый предмет</h3>
+<select id="target">
+<option value="bmw">BMW</option>
+<option value="mercedes">Mercedes</option>
+<option value="v500000">500 000 вирт</option>
+<option value="v1000000">1 000 000 вирт</option>
+</select>
+<p class="muted">Выбери предмет, который хочешь получить.</p>
+</div>
 
- <div class="gwrap">
-  <div class="panel hist">
-   <div class="ptitle"><span>Мои попытки</span></div>
-   <div class="hlist" id="histList"></div>
-  </div>
+<div class="panel">
+<h3>Шанс улучшения</h3>
+<div id="chanceValue">50%</div>
+<input id="chance" type="range" min="1" max="95" value="50">
+<div style="display:flex;gap:6px;flex-wrap:wrap">
+<button onclick="setChance(20)" style="width:30%">20%</button>
+<button onclick="setChance(35)" style="width:30%">35%</button>
+<button onclick="setChance(50)" style="width:30%">50%</button>
+<button onclick="setChance(75)" style="width:30%">75%</button>
+<button onclick="setChance(90)" style="width:30%">90%</button>
+</div>
+</div>
 
-  <div>
-   <div class="panel">
-    <div class="arena">
-     <div class="slot" id="sourceSlot"></div>
-     <div class="stage">
-      <div class="dial" id="dial">
-       <svg viewBox="0 0 320 320" aria-hidden="true">
-        <circle cx="160" cy="160" r="152" fill="#0b0b10" stroke="#2c2c35" stroke-width="2"/>
-        <circle cx="160" cy="160" r="135" fill="none" stroke="#2a2a33" stroke-width="1"/>
-        <circle cx="160" cy="160" r="126" fill="none" stroke="#1a1a21" stroke-width="16"/>
-        <circle cx="160" cy="160" r="117" fill="none" stroke="#2a2a33" stroke-width="1"/>
-        <circle id="chanceArc" cx="160" cy="160" r="126" fill="none" stroke-width="16" stroke-dasharray="0 792" transform="rotate(-90 160 160)"/>
-        <circle cx="160" cy="160" r="104" fill="#101015" stroke="#2c2c35" stroke-width="2"/>
-       </svg>
-       <div class="needle" id="needle">
-        <svg viewBox="0 0 320 320" aria-hidden="true"><path d="M160 38L151 12L169 12Z" fill="#fff" stroke="#0a0a0e" stroke-width="1.5"/></svg>
-       </div>
-       <div class="hub"><b id="chanceNumber">50%</b><small>ШАНС</small></div>
-      </div>
-     </div>
-     <div class="slot" id="targetSlot"></div>
-    </div>
+<div class="panel" style="text-align:center">
+<h3>BLACKGRADER</h3>
+<div id="wheel"><div id="needle">⬆️</div></div>
+<button id="spin" onclick="spin()">ИСПЫТАТЬ УДАЧУ</button>
+<div id="result"></div>
+<p class="muted">Демонстрационный режим. Результат не меняет игровой инвентарь.</p>
+</div>
 
-    <div class="controls">
-     <div class="slider">
-      <label><span>Желаемый шанс</span><b id="sliderVal">50%</b></label>
-      <input type="range" id="chanceSlider" min="1" max="95" step="1" value="50" oninput="sliderChance(this.value)">
-     </div>
-     <button class="go" id="upgradeButton" onclick="runUpgrade()">АПГРЕЙД</button>
-     <div class="presets" id="presets">
-      <button class="pb" data-p="20" onclick="setChance(20,this)">20%</button>
-      <button class="pb" data-p="35" onclick="setChance(35,this)">35%</button>
-      <button class="pb" data-p="50" onclick="setChance(50,this)">50%</button>
-      <button class="pb" data-p="75" onclick="setChance(75,this)">75%</button>
-      <button class="pb" data-p="90" onclick="setChance(90,this)">90%</button>
-      <button class="pb" data-p="auto" onclick="setChance(null,this)">Авто</button>
-     </div>
-    </div>
-    <div class="hint" id="upgradeResult"></div>
-   </div>
+<div class="panel">
+<h3>История попыток</h3>
+<div id="history"><p class="muted">Попыток пока нет.</p></div>
+</div>
 
-   <div class="lists">
-    <div class="panel">
-     <div class="ptitle"><span>Мой инвентарь</span><span class="muted" id="invCount"></span></div>
-     <div class="igrid" id="sourceInventory"></div>
-    </div>
-    <div class="panel">
-     <div class="ptitle">
-      <span>Выбрать цель</span>
-      <div class="chips">
-       <button class="chip fchip on" onclick="setFilter('all',this)">Все</button>
-       <button class="chip fchip" onclick="setFilter('car',this)">Машины</button>
-       <button class="chip fchip" onclick="setFilter('virt',this)">Вирты</button>
-       <button class="chip" onclick="setSort(this)">Цена ↑</button>
-      </div>
-     </div>
-     <div class="igrid" id="targetInventory"></div>
-    </div>
-   </div>
-
-   <div class="notice">Демо-режим: результат считается прямо в приложении. Предметы и вирты в игре не списываются и не выдаются. Цены указаны в виртах (значок монеты). Шанс выбираешь ты; режим «Авто» считает его как стоимость исходного предмета ÷ стоимость цели. Стоимости — демонстрационные значения.</div>
-  </div>
- </div>
-</section>
-
-<section id="orders" class="page">
- <h2>Мои заказы</h2>
- <div id="ordersList" class="card">Загружаем заказы...</div>
- <button onclick="loadOrders()" style="width:100%">Обновить</button>
-</section>
-
-<section id="support" class="page">
- <h2>Поддержка</h2>
- <div class="card">
-  <p class="muted">Опиши свой вопрос. Сообщение попадёт администратору магазина.</p>
-  <textarea id="supportMessage" placeholder="Напиши сообщение..."></textarea>
-  <button onclick="sendSupport()" style="width:100%">Отправить сообщение</button>
-  <div id="supportResult" class="muted"></div>
- </div>
-</section>
-</main>
-
-<div class="modal" id="resultModal" role="dialog" aria-modal="true" onclick="if(event.target===this)closeResult()"></div>
-
-<nav>
- <button class="active" onclick="showPage('shop',this)">Магазин</button>
- <button onclick="showPage('grader',this)">Апгрейд</button>
- <button onclick="showPage('orders',this)">Заказы</button>
- <button onclick="showPage('support',this)">Поддержка</button>
-</nav>
+<div class="panel">
+<h3>Поддержка</h3>
+<p class="muted">Опиши проблему — сообщение попадёт администратору.</p>
+<textarea id="supportMessage" placeholder="Напиши сообщение..." style="min-height:100px"></textarea>
+<button onclick="sendSupport()">Отправить сообщение</button>
+<p class="muted" id="supportResult"></p>
+</div>
 
 <script>
 const tg=window.Telegram?.WebApp;
-try{tg?.ready();tg?.expand();tg?.setHeaderColor?.('#101016');tg?.setBackgroundColor?.('#09090d')}catch(e){}
-const haptic=(kind,type)=>{try{kind==='impact'?tg?.HapticFeedback?.impactOccurred(type):tg?.HapticFeedback?.notificationOccurred(type)}catch(e){}};
+if(tg){tg.ready();tg.expand();}
 
-/* ===== Магазин (без изменений логики) ===== */
-const packages=[
- {amount:50000,price:'2,75',stars:2},
- {amount:100000,price:'5,50',stars:3},
- {amount:200000,price:'11',stars:7},
- {amount:300000,price:'16,50',stars:10},
- {amount:500000,price:'27,50',stars:17},
- {amount:1000000,price:'55',stars:33}
-];
-
-document.getElementById('products').innerHTML=packages.map(pack=>`
- <div class="card">
-  <strong>${pack.amount.toLocaleString('ru-RU')} вирт</strong>
-  <div class="price">${pack.price} ₽</div>
-  <div class="muted">BLACK RUSSIA</div>
-  <div class="muted">${pack.stars} ⭐ Telegram Stars</div>
-  <button style="width:100%" onclick="createOrder(${pack.amount},this)">Купить за ⭐ Stars</button>
-  <button class="other-payment" style="width:100%" onclick="openOtherPayment(${pack.amount})">Оплатить другим способом</button>
- </div>`).join('');
-
-function openOtherPayment(amount){
- const url=window.location.origin+'/payment.html?amount='+encodeURIComponent(amount);
- if(tg?.openLink)tg.openLink(url);else window.location.href=url;
-}
-
-async function createOrder(amount,button){
- const result=document.getElementById('paymentResult');
- const nickname=document.getElementById('nickname').value.trim();
- const bankAccount=document.getElementById('bankAccount').value.trim();
- if(!nickname){result.textContent='Укажи игровой никнейм.';return}
- if(!bankAccount){result.textContent='Укажи игровой банковский счёт.';return}
- if(!tg?.initData){result.textContent='Открой магазин через Telegram-бота.';return}
- button.disabled=true;button.textContent='Создаём счёт...';
- try{
-  const response=await fetch('/api/create-order',{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({initData:tg.initData,packageAmount:amount,gameNickname:nickname,gameBankAccount:bankAccount})
-  });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Не удалось создать заказ');
-  result.textContent='Заказ создан! Счёт отправлен в чат с ботом. Вернись в чат для оплаты Stars.';
-  button.textContent='Счёт отправлен';
- }catch(error){
-  result.textContent='Не удалось создать заказ: '+error.message;
-  button.disabled=false;button.textContent='Попробовать снова';
- }
-}
-
-/* ===== Апгрейдер (ДЕМО: ничего не списывается и не выдаётся) ===== */
-const fmt=n=>Number(n).toLocaleString('ru-RU');
-const fmtPct=n=>(Number.isInteger(n)?String(n):n.toFixed(1).replace('.',','))+'%';
-const CIRC=2*Math.PI*126;
-const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-// Каталог: машины — из твоего старого списка, вирты — из пакетов магазина.
-// image: путь к файлу в public/. Если файла нет — показывается силуэт.
-const ITEMS=[
- {id:'priora',name:'Приора',value:50000,type:'car',image:'/img/cars/priora.webp'},
- {id:'bmw',name:'BMW',value:500000,type:'car',image:'/img/cars/bmw.webp'},
- {id:'mercedes',name:'Mercedes',value:750000,type:'car',image:'/img/cars/mercedes.webp'},
- ...packages.map(p=>({id:'v'+p.amount,name:'Вирты',value:p.amount,type:'virt',image:''}))
-].sort((a,b)=>a.value-b.value);
-const DEMO_INVENTORY=['priora','v100000','v200000','bmw']; // демо-инвентарь, не связан с игрой
-
-let srcId='priora',tgtId='v100000',preset=50,filter='all',sortDir=1,spinning=false,needleRot=0,attempts=[];
 const $=id=>document.getElementById(id);
-const byId=id=>ITEMS.find(i=>i.id===id);
-const title=it=>it.type==='virt'?fmt(it.value)+' вирт':it.name;
-const hint=t=>{$('upgradeResult').textContent=t};
-const tier=v=>v>=750000?'t3':v>=300000?'t2':v>=100000?'t1':'t0';
-const chanceOf=(s,t)=>t.value<=s.value?95:Math.round(Math.min(95,Math.max(1,s.value/t.value*100))*10)/10;
-const curChance=(s,t)=>preset!=null?preset:chanceOf(s,t);
-const rnd=()=>window.crypto?.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]/4294967296:Math.random();
+let attempts=[];
+let spinning=false;
 
-const price=v=>`<div class="pr"><svg class="coin"><use href="#ico-coin"/></svg>${fmt(v)}</div>`;
-const art=it=>`<div class="art ${it.type}"><svg><use href="#ico-${it.type}"/></svg>${it.image?`<img src="${it.image}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
-const card=(it,sel,click,extra,dim)=>`<div class="icard ${tier(it.value)}${sel?' selected':''}${dim?' dim':''}"${click?` onclick="${click}"`:''}>${art(it)}<div class="inf"><div class="nm">${it.name}</div>${price(it.value)}${extra||''}</div></div>`;
-const slot=(lbl,it,extra)=>`<div class="lbl">${lbl}</div><div class="icard ${tier(it.value)} selected" style="cursor:default">${art(it)}<div class="inf"><div class="nm">${it.name}</div>${price(it.value)}${extra||''}</div></div>`;
+function setChance(value){
+  $('chance').value=value;
+  $('chanceValue').textContent=value+'%';
+}
 
-function renderItems(){
- const s=byId(srcId);
- $('invCount').textContent=DEMO_INVENTORY.length+' шт.';
- $('sourceInventory').innerHTML=DEMO_INVENTORY.map(id=>card(byId(id),id===srcId,`selectItem('source','${id}')`)).join('');
- $('targetInventory').innerHTML=ITEMS.filter(i=>filter==='all'||i.type===filter).sort((a,b)=>(a.value-b.value)*sortDir).map(it=>{
-  const dim=it.value<=s.value;
-  return card(it,it.id===tgtId,dim?'':`selectItem('target','${it.id}')`,dim?'<div class="ch">не дороже исходного</div>':'',dim);
- }).join('');
- updateSelectedItems();
+$('chance').addEventListener('input',()=>{
+  $('chanceValue').textContent=$('chance').value+'%';
+});
+
+function spin(){
+  if(spinning)return;
+  spinning=true;
+  $('spin').disabled=true;
+  $('result').textContent='Крутим...';
+
+  const chance=Number($('chance').value);
+  const win=Math.random()*100<chance;
+  const source=$('source').selectedOptions[0].text;
+  const target=$('target').selectedOptions[0].text;
+
+  const rotation=1800+Math.random()*720;
+  $('wheel').style.transform='rotate('+rotation+'deg)';
+
+  setTimeout(()=>{
+    const result=win?'УСПЕХ! 🎉':'НЕУДАЧА 😔';
+    $('result').textContent=result;
+
+    attempts.unshift({
+      source,target,chance,win
+    });
+
+    renderHistory();
+    spinning=false;
+    $('spin').disabled=false;
+  },2600);
 }
 
 function renderHistory(){
- $('histList').innerHTML=attempts.length?attempts.map(h=>`<div class="icard ${h.win?'hw':'hl'}" style="cursor:default">${art(h.t)}<div class="inf"><div class="nm">${title(h.t)}</div><div class="ch">${h.win?'успех':'неудача'} · ${fmtPct(h.c)}</div></div></div>`).join(''):'<div class="muted">Здесь появятся твои демо-попытки.</div>';
-}
-
-// если цель не дороже исходного предмета — берём ближайшую более дорогую
-function fixTarget(){
- const s=byId(srcId);
- if(byId(tgtId).value>s.value)return;
- const c=ITEMS.find(i=>i.value>s.value);
- if(c)tgtId=c.id;
-}
-
-const resetDial=()=>$('dial').classList.remove('win','lose');
-function selectItem(type,id){
- if(spinning)return;
- resetDial();
- if(type==='source'){srcId=id;fixTarget()}else tgtId=id;
- renderItems();
-}
-
-// шанс выбирает игрок; null = «Авто» (по стоимости предметов)
-function setChance(value,button){
- if(spinning)return;
- resetDial();
- preset=value;
- renderItems();
-}
-
-function sliderChance(v){
- if(spinning)return;
- resetDial();
- preset=Number(v);
- renderItems();
-}
-
-function setFilter(f,button){
- filter=f;
- document.querySelectorAll('.fchip').forEach(b=>b.classList.toggle('on',b===button));
- renderItems();
-}
-
-function setSort(button){
- sortDir*=-1;
- button.textContent=sortDir>0?'Цена ↑':'Цена ↓';
- renderItems();
-}
-
-function updateSelectedItems(){
- const s=byId(srcId),t=byId(tgtId),ok=t.value>s.value,auto=ok?chanceOf(s,t):0,c=ok?curChance(s,t):0;
- $('chanceNumber').textContent=ok?fmtPct(c):'—';
- $('chanceArc').style.strokeDasharray=`${c/100*CIRC} ${CIRC}`;
- document.querySelectorAll('.pb').forEach(b=>b.classList.toggle('on',b.dataset.p==='auto'?preset==null:Number(b.dataset.p)===preset));
- const sl=$('chanceSlider');
- if(document.activeElement!==sl)sl.value=Math.round(c)||5;
- sl.style.setProperty('--pct',(sl.value-1)/94*100+'%');
- $('sliderVal').textContent=fmtPct(c);
- $('sourceSlot').innerHTML=slot('Твой предмет',s);
- $('targetSlot').innerHTML=slot('Цель',t,ok?`<div class="gain">+${fmt(t.value-s.value)}</div>`:'');
- $('upgradeButton').disabled=spinning||!ok;
- if(!spinning)hint(!ok?'Выбери цель дороже исходного предмета.':preset!=null?`Шанс ${fmtPct(c)} выбран тобой. По стоимости предметов было бы ${fmtPct(auto)}.`:'Авто: шанс рассчитан по стоимости предметов.');
-}
-
-/* --- звук: всё синтезируется в браузере, файлов не нужно --- */
-let ac=null,soundOn=true;
-try{soundOn=localStorage.getItem('ts_sound')!=='0'}catch(e){}
-function audio(){
- if(!soundOn)return null;
- try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}
-}
-function tone(f,dur,type,vol,when,f2){
- const a=audio();if(!a)return;
- const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(when||0);
- o.type=type||'sine';o.frequency.setValueAtTime(f,t);
- if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);
- g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);
- o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.03);
-}
-const sndStart=()=>tone(280,.28,'sine',.12,0,900);
-const sndTick=()=>tone(1000+Math.random()*70,.03,'square',.045);
-const sndWin=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.18,i*.11));tone(1319,.7,'sine',.12,.45)};
-const sndLose=()=>{tone(260,.55,'sawtooth',.11,0,110);tone(196,.7,'sawtooth',.09,.2,80)};
-function syncSound(){const b=$('soundBtn');if(b)b.textContent=soundOn?'🔊 Звук':'🔇 Звук'}
-function toggleSound(){
- soundOn=!soundOn;
- try{localStorage.setItem('ts_sound',soundOn?'1':'0')}catch(e){}
- syncSound();
- if(soundOn)tone(880,.12,'triangle',.12);
-}
-
-function runUpgrade(){
- if(spinning)return;
- const s=byId(srcId),t=byId(tgtId);
- if(t.value<=s.value){hint('Выбери цель дороже исходного предмета.');return}
- spinning=true;
- const c=curChance(s,t),span=c*3.6;
- const win=rnd()*100<c;
- const m=Math.min(6,span*.15,(360-span)*.15);
- const angle=win?m+rnd()*(span-2*m):span+m+rnd()*(360-span-2*m);
- const over=reduce?0:Math.min(3,m*.8);
- const t1=reduce?1200:5600;
- const from=needleRot,base=from-(from%360);
- const to=base+360*(5+Math.floor(rnd()*2))+angle;
- needleRot=to;
-
- const dial=$('dial'),needle=$('needle');
- dial.classList.remove('win','lose');dial.classList.add('spin');
- $('grader').classList.add('busy');
- $('upgradeButton').disabled=true;
- hint('Идёт демонстрационная попытка...');
- haptic('impact','medium');
- sndStart();
- needle.style.transition='none';
-
- const finish=()=>{
-  dial.classList.remove('spin');dial.classList.add(win?'win':'lose');
-  haptic('notify',win?'success':'error');
-  win?sndWin():sndLose();
-  spinning=false;
-  $('grader').classList.remove('busy');
-  attempts.unshift({t,win,c});attempts=attempts.slice(0,8);renderHistory();
-  updateSelectedItems();
-  hint(win?'Демо: попытка успешна. Ничего не выдано.':'Демо: попытка неудачна. Ничего не списано.');
-  setTimeout(()=>showResult(win,s,t,c),900);
- };
- // небольшой «перелёт» и возврат на точку остановки
- const settle=()=>{
-  const t2=performance.now();
-  const f2=now=>{
-   const x=Math.min(1,(now-t2)/450);
-   const e=x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
-   needle.style.transform=`rotate(${to+over*(1-e)}deg)`;
-   if(x<1)requestAnimationFrame(f2);else finish();
-  };
-  requestAnimationFrame(f2);
- };
- // основная прокрутка: быстрый старт, долгое замедление, «тик» на каждые 12°
- const step=12,t0=performance.now();
- let lastTick=Math.floor(from/step),lastT=0;
- const frame=now=>{
-  const x=Math.min(1,(now-t0)/t1);
-  const a=from+(to+over-from)*(1-Math.pow(1-x,4));
-  needle.style.transform=`rotate(${a}deg)`;
-  const k=Math.floor(a/step);
-  if(k!==lastTick){
-   lastTick=k;
-   const gap=now-lastT;
-   if(gap>38){lastT=now;sndTick();if(gap>110)haptic('impact','light')}
+  if(!attempts.length){
+    $('history').innerHTML='<p class="muted">Попыток пока нет.</p>';
+    return;
   }
-  if(x<1)requestAnimationFrame(frame);else settle();
- };
- requestAnimationFrame(frame);
-}
 
-function showResult(win,s,t,c){
- $('resultModal').innerHTML=`<div class="rbox ${win?'win':'lose'}">
-  <h3>${win?'АПГРЕЙД УДАЛСЯ':'НЕ ПОВЕЗЛО'}</h3>
-  ${art(t)}
-  <div class="nm" style="font-size:16px">${title(t)}</div>
-  <div class="vl">${fmt(t.value)} вирт</div>
-  <p class="muted">${win?'Цель достигнута.':'Цель не выпала.'} Шанс был ${fmtPct(c)}. Демо-режим: предметы в игре не списаны и не выданы.</p>
-  <div class="rbtns"><button class="alt" onclick="closeResult()">Закрыть</button><button onclick="closeResult();runUpgrade()">Ещё раз</button></div>
- </div>`;
- $('resultModal').classList.add('show');
-}
-function closeResult(){$('resultModal').classList.remove('show')}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeResult()});
-
-/* ===== Навигация, поддержка, заказы (без изменений логики) ===== */
-function showPage(id,btn){
- document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
- document.getElementById(id).classList.add('active');
- document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
- btn.classList.add('active');
- if(id==='orders')loadOrders();
+  $('history').innerHTML=attempts.map(item=>`
+    <div class="history-item">
+      ${item.source} → ${item.target}<br>
+      Шанс: ${item.chance}% — ${item.win?'Успех':'Неудача'}
+    </div>
+  `).join('');
 }
 
 async function sendSupport(){
- const message=document.getElementById('supportMessage').value.trim();
- const result=document.getElementById('supportResult');
- if(!message){result.textContent='Напиши сообщение.';return}
- if(!tg?.initData){result.textContent='Открой магазин через Telegram-бота.';return}
- result.textContent='Отправляем...';
- try{
-  const response=await fetch('/api/support',{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({initData:tg.initData,message})
-  });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Ошибка');
-  result.textContent='Сообщение отправлено!';
-  document.getElementById('supportMessage').value='';
- }catch(e){result.textContent='Не удалось отправить. Попробуй позже.'}
-}
+  const message=$('supportMessage').value.trim();
+  const result=$('supportResult');
 
-async function loadOrders(){
- const list=document.getElementById('ordersList');
- if(!tg?.initData){list.textContent='Открой магазин через Telegram-бота.';return}
- list.textContent='Загружаем...';
- try{
-  const response=await fetch('/api/orders',{
-   method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({initData:tg.initData})
-  });
-  const data=await response.json();
-  if(!response.ok)throw new Error(data.error||'Ошибка');
-  if(!data.orders.length){list.textContent='У тебя пока нет заказов.';return}
-  list.innerHTML=data.orders.map(o=>{
-   let status='Ожидает оплаты';
-   if(o.status==='paid')status='Оплачен';
-   if(o.status==='cancelled')status='Отменён';
-   return `<div style="border-bottom:1px solid #333;padding:12px 0">
-    <b>Заказ №${o.id}</b><br>
-    ${Number(o.package_amount).toLocaleString('ru-RU')} вирт<br>
-    ${o.stars_price} ⭐ · ${status}
-   </div>`;
-  }).join('');
- }catch(e){list.textContent='Не удалось загрузить заказы.'}
-}
-renderItems();renderHistory();syncSound();
-</script>
-</body>
-</html>
-<script>
-const tg=window.Telegram?.WebApp;
-try{tg?.ready();tg?.expand();tg?.setHeaderColor?.('#101016');tg?.setBackgroundColor?.('#09090d')}catch(e){}
-const haptic=(kind,type)=>{try{kind==='impact'?tg?.HapticFeedback?.impactOccurred(type):tg?.HapticFeedback?.notificationOccurred(type)}catch(e){}};
-const ITEMS=[
-{id:'priora',name:'Приора',value:50000,type:'car',image:'/img/cars/priora.webp'},
-{id:'bmw',name:'BMW',value:500000,type:'car',image:'/img/cars/bmw.webp'},
-{id:'mercedes',name:'Mercedes',value:750000,type:'car',image:'/img/cars/mercedes.webp'},
-{id:'v50000',name:'Вирты',value:50000,type:'virt'},
-{id:'v100000',name:'Вирты',value:100000,type:'virt'},
-{id:'v200000',name:'Вирты',value:200000,type:'virt'},
-{id:'v300000',name:'Вирты',value:300000,type:'virt'},
-{id:'v500000',name:'Вирты',value:500000,type:'virt'},
-{id:'v1000000',name:'Вирты',value:1000000,type:'virt'}
-].sort((a,b)=>a.value-b.value);
-const DEMO_INVENTORY=['priora','v100000','v200000','bmw'];
-let srcId='priora',tgtId='v100000',preset=50,filter='all',sortDir=1,spinning=false,needleRot=0,attempts=[];
-const $=id=>document.getElementById(id);
-const byId=id=>ITEMS.find(i=>i.id===id);
-const fmt=n=>Number(n).toLocaleString('ru-RU');
-const fmtPct=n=>(Number.isInteger(n)?String(n):n.toFixed(1).replace('.',','))+'%';
-const CIRC=2*Math.PI*126;
-const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const title=it=>it.type==='virt'?fmt(it.value)+' вирт':it.name;
-const hint=t=>$('upgradeResult').textContent=t;
-const tier=v=>v>=750000?'t3':v>=300000?'t2':v>=100000?'t1':'t0';
-const chanceOf=(s,t)=>t.value<=s.value?95:Math.round(Math.min(95,Math.max(1,s.value/t.value*100))*10)/10;
-const curChance=(s,t)=>preset!=null?preset:chanceOf(s,t);
-const rnd=()=>window.crypto?.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]/4294967296:Math.random();
-const price=v=>`<div class="pr"><svg class="coin"><use href="#ico-coin"/></svg>${fmt(v)}</div>`;
-const art=it=>`<div class="art"><svg><use href="#ico-${it.type}"/></svg>${it.image?`<img src="${it.image}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
-const card=(it,sel,click,extra,dim)=>`<div class="icard ${tier(it.value)}${sel?' selected':''}${dim?' dim':''}"${click?` onclick="${click}"`:''}>${art(it)}<div class="inf"><div class="nm">${it.name}</div>${price(it.value)}${extra||''}</div></div>`;
-const slot=(lbl,it,extra)=>`<div class="lbl">${lbl}</div><div class="icard ${tier(it.value)} selected" style="cursor:default">${art(it)}<div class="inf"><div class="nm">${title(it)}</div>${price(it.value)}${extra||''}</div></div>`;
+  if(!message){
+    result.textContent='Напиши сообщение.';
+    return;
+  }
 
-function fixTarget(){const s=byId(srcId);if(byId(tgtId).value>s.value)return;const next=ITEMS.find(i=>i.value>s.value);if(next)tgtId=next.id}
-function renderItems(){
-const s=byId(srcId);$('invCount').textContent=DEMO_INVENTORY.length+' шт.';
-$('sourceInventory').innerHTML=DEMO_INVENTORY.map(id=>card(byId(id),id===srcId,`selectItem('source','${id}')`)).join('');
-$('targetInventory').innerHTML=ITEMS.filter(i=>filter==='all'||i.type===filter).sort((a,b)=>(a.value-b.value)*sortDir).map(it=>{const dim=it.value<=s.value;return card(it,it.id===tgtId,dim?'':`selectItem('target','${it.id}')`,dim?'<div class="ch">не дороже исходного</div>':'',dim)}).join('');
-updateSelectedItems();
-}
-function renderHistory(){$('histList').innerHTML=attempts.length?attempts.map(h=>`<div class="icard ${h.win?'hw':'hl'}" style="cursor:default">${art(h.t)}<div class="inf"><div class="nm">${title(h.t)}</div><div class="ch">${h.win?'успех':'неудача'} · ${fmtPct(h.c)}</div></div></div>`).join(''):'<div class="muted">Здесь появятся твои демо-попытки.</div>'}
-function selectItem(type,id){if(spinning)return;$('dial').classList.remove('win','lose');if(type==='source'){srcId=id;fixTarget()}else tgtId=id;renderItems()}
-function setChance(value){if(spinning)return;$('dial').classList.remove('win','lose');preset=value;renderItems()}
-function sliderChance(v){if(spinning)return;$('dial').classList.remove('win','lose');preset=Number(v);renderItems()}
-function setFilter(f,button){filter=f;document.querySelectorAll('.fchip').forEach(b=>b.classList.toggle('on',b===button));renderItems()}
-function setSort(button){sortDir*=-1;button.textContent=sortDir>0?'Цена ↑':'Цена ↓';renderItems()}
-function updateSelectedItems(){
-const s=byId(srcId),t=byId(tgtId),ok=t.value>s.value,auto=ok?chanceOf(s,t):0,c=ok?curChance(s,t):0;
-$('chanceNumber').textContent=ok?fmtPct(c):'—';$('chanceArc').style.strokeDasharray=`${c/100*CIRC} ${CIRC}`;
-document.querySelectorAll('.pb').forEach(b=>b.classList.toggle('on',b.dataset.p==='auto'?preset==null:Number(b.dataset.p)===preset));
-const sl=$('chanceSlider');if(document.activeElement!==sl)sl.value=Math.round(c)||5;sl.style.setProperty('--pct',(sl.value-1)/94*100+'%');$('sliderVal').textContent=fmtPct(c);
-$('sourceSlot').innerHTML=slot('Твой предмет',s);$('targetSlot').innerHTML=slot('Цель',t,ok?`<div class="gain">+${fmt(t.value-s.value)}</div>`:'');
-$('upgradeButton').disabled=spinning||!ok;
-if(!spinning)hint(!ok?'Выбери цель дороже исходного предмета.':preset!=null?`Шанс ${fmtPct(c)} выбран тобой. По стоимости предметов было бы ${fmtPct(auto)}.`:'Авто: шанс рассчитан по стоимости предметов.');
-}
-let ac=null,soundOn=true;
-try{soundOn=localStorage.getItem('grader_sound')!=='0'}catch(e){}
-function audio(){if(!soundOn)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
-function tone(f,dur,type,vol,when,f2){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(when||0);o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.03)}
-const sndStart=()=>tone(280,.28,'sine',.12,0,900);
-const sndTick=()=>tone(1000+Math.random()*70,.03,'square',.045);
-const sndWin=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.18,i*.11));tone(1319,.7,'sine',.12,.45)};
-const sndLose=()=>{tone(260,.55,'sawtooth',.11,0,110);tone(196,.7,'sawtooth',.09,.2,80)};
-function syncSound(){$('soundBtn').textContent=soundOn?'🔊 Звук':'🔇 Звук'}
-function toggleSound(){soundOn=!soundOn;try{localStorage.setItem('grader_sound',soundOn?'1':'0')}catch(e){}syncSound();if(soundOn)tone(880,.12,'triangle',.12)}
+  if(!tg?.initData){
+    result.textContent='Открой приложение через Telegram-бота.';
+    return;
+  }
 
-function runUpgrade(){
-if(spinning)return;const s=byId(srcId),t=byId(tgtId);if(t.value<=s.value){hint('Выбери цель дороже исходного предмета.');return}
-spinning=true;const c=curChance(s,t),span=c*3.6,win=rnd()*100<c,m=Math.min(6,span*.15,(360-span)*.15);
-const angle=win?m+rnd()*(span-2*m):span+m+rnd()*(360-span-2*m),over=reduce?0:Math.min(3,m*.8),duration=reduce?1200:5600;
-const from=needleRot,base=from-(from%360),to=base+360*(5+Math.floor(rnd()*2))+angle;needleRot=to;
-const dial=$('dial'),needle=$('needle');dial.classList.remove('win','lose');dial.classList.add('spin');$('grader').classList.add('busy');$('upgradeButton').disabled=true;hint('Идёт демонстрационная попытка...');haptic('impact','medium');sndStart();needle.style.transition='none';
-const finish=()=>{dial.classList.remove('spin');dial.classList.add(win?'win':'lose');haptic('notify',win?'success':'error');win?sndWin():sndLose();spinning=false;$('grader').classList.remove('busy');attempts.unshift({t,win,c});attempts=attempts.slice(0,8);renderHistory();updateSelectedItems();hint(win?'Демо: попытка успешна. Ничего не выдано.':'Демо: попытка неудачна. Ничего не списано.');setTimeout(()=>showResult(win,s,t,c),700)};
-const settle=()=>{const start=performance.now();const frame=now=>{const x=Math.min(1,(now-start)/450),e=x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;needle.style.transform=`rotate(${to+over*(1-e)}deg)`;if(x<1)requestAnimationFrame(frame);else finish()};requestAnimationFrame(frame)};
-const step=12,start=performance.now();let lastTick=Math.floor(from/step),lastT=0;
-const frame=now=>{const x=Math.min(1,(now-start)/duration),a=from+(to+over-from)*(1-Math.pow(1-x,4));needle.style.transform=`rotate(${a}deg)`;const k=Math.floor(a/step);if(k!==lastTick){lastTick=k;const gap=now-lastT;if(gap>38){lastT=now;sndTick();if(gap>110)haptic('impact','light')}}if(x<1)requestAnimationFrame(frame);else settle()};
-requestAnimationFrame(frame);
-}
-function showResult(win,s,t,c){$('resultModal').innerHTML=`<div class="rbox ${win?'win':'lose'}"><h3>${win?'АПГРЕЙД УДАЛСЯ':'НЕ ПОВЕЗЛО'}</h3>${art(t)}<div class="nm" style="font-size:16px">${title(t)}</div><div class="pr" style="justify-content:center">${fmt(t.value)} вирт</div><p class="muted">${win?'Цель достигнута.':'Цель не выпала.'} Шанс был ${fmtPct(c)}. Это демо: предметы в игре не списаны и не выданы.</p><div class="rbtns"><button class="alt" onclick="closeResult()">Закрыть</button><button onclick="closeResult();runUpgrade()">Ещё раз</button></div></div>`;$('resultModal').classList.add('show')}
-function closeResult(){$('resultModal').classList.remove('show')}
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeResult()});
- async function sendSupport(){
-const message=$('supportMessage').value.trim(),result=$('supportResult');
-if(!message){result.textContent='Напиши сообщение.';return}
-if(!tg?.initData){result.textContent='Открой приложение через Telegram-бота.';return}
-result.textContent='Отправляем...';
-try{
-const response=await fetch('/api/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,message})});
-const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка');
-result.textContent='Сообщение отправлено!';$('supportMessage').value='';
-}catch(e){result.textContent='Не удалось отправить. Попробуй позже.'}
-}
+  result.textContent='Отправляем...';
 
-renderItems();renderHistory();syncSound();
+  try{
+    const response=await fetch('/api/support',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        initData:tg.initData,
+        message
+      })
+    });
+
+    const data=await response.json();
+
+    if(!response.ok){
+      throw new Error(data.error||'Ошибка');
+    }
+
+    result.textContent='Сообщение отправлено!';
+    $('supportMessage').value='';
+  }catch(error){
+    result.textContent='Не удалось отправить. Попробуй позже.';
+  }
+}
 </script>
 </body>
 </html>
