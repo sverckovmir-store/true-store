@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -52,7 +51,24 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
 .mode{display:flex;gap:6px;margin:8px 0}
 .mode button{flex:1;background:#292929;color:#aaa;font-size:11px;padding:9px 5px}
 .mode button.active{background:var(--gold);color:#111}
-@media(max-width:360px){body{padding:10px}.tiles{gap:7px}.tile{padding:9px}.tile h3{font-size:14px}}
+
+/* КРУГОВОЙ АПГРЕЙД В СТИЛЕ CS */
+.roulette-card{margin:16px 0 12px;padding:18px 10px 15px;background:radial-gradient(ellipse at center,#252016 0%,#151515 55%,#101010 100%);border:1px solid #514329;border-radius:18px;overflow:hidden}
+.roulette-heading{text-align:center;color:#c5a75d;font-size:11px;font-weight:bold;letter-spacing:2px;margin-bottom:12px}
+.roulette{position:relative;width:min(310px,calc(100vw - 70px));aspect-ratio:1;margin:0 auto}
+.wheel-ring{position:absolute;inset:0;border-radius:50%;border:5px solid #80652d;background:radial-gradient(circle,#171717 0 48%,#342817 49% 53%,#121212 54% 100%);box-shadow:0 0 0 3px #17130c,0 0 25px #000,inset 0 0 25px #000;transition:transform 5.2s cubic-bezier(.10,.72,.08,1);will-change:transform}
+.wheel-ring:after{content:"";position:absolute;inset:7px;border:1px dashed #8b713b;border-radius:50%;pointer-events:none}
+.wheel-item{position:absolute;left:50%;top:50%;width:62px;height:66px;margin:-33px 0 0 -31px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #66522c;border-radius:9px;background:linear-gradient(145deg,#373024,#171717);box-shadow:0 3px 8px #000;overflow:hidden}
+.wheel-item img{width:48px;height:39px;object-fit:contain}
+.wheel-item span{font-size:8px;color:#eee;max-width:57px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wheel-item.miss{background:linear-gradient(145deg,#632323,#211010);border-color:#e34c4c;color:#ff7777;font-size:10px;font-weight:900;text-align:center}
+.wheel-pointer{position:absolute;z-index:5;top:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:27px solid var(--gold);filter:drop-shadow(0 2px 3px #000)}
+.wheel-center{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:94px;height:94px;border-radius:50%;background:radial-gradient(circle,#29251c,#0b0b0b 70%);border:3px solid #80652d;box-shadow:0 0 0 5px #17130c,0 0 20px #000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.wheel-center strong{font-size:22px;color:var(--gold)}
+.wheel-center span{font-size:8px;color:#aaa;letter-spacing:1px;margin-top:3px}
+.roulette-caption{text-align:center;color:#888;font-size:10px;margin-top:13px}
+.roulette-card.spinning .wheel-ring{filter:brightness(1.15)}
+@media(max-width:360px){body{padding:10px}.tiles{gap:7px}.tile{padding:9px}.tile h3{font-size:14px}.wheel-item{width:55px;height:60px;margin:-30px 0 0 -27.5px}.wheel-item img{width:42px;height:34px}}
 </style>
 </head>
 <body>
@@ -111,6 +127,20 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
       </div>
     </div>
   </div>
+
+  <div class="roulette-card" id="rouletteCard">
+    <div class="roulette-heading">BLACKGRADER · UPGRADE SYSTEM</div>
+    <div class="roulette">
+      <div class="wheel-pointer"></div>
+      <div class="wheel-ring" id="wheelRing"></div>
+      <div class="wheel-center">
+        <strong id="wheelChance">—</strong>
+        <span id="wheelLabel">UPGRADE</span>
+      </div>
+    </div>
+    <div class="roulette-caption" id="wheelCaption">Выбери ставку и желаемую машину</div>
+  </div>
+
   <button class="go" id="upgradeButton">АПГРЕЙД</button>
   <div id="upgradeResult" class="result"></div>
   <div class="notice">В случае неудачи ставка сгорает. При успехе ты получаешь выбранную машину. Шанс рассчитывается по стоимости ставки и выбранной машины.</div>
@@ -194,7 +224,7 @@ const telegramUser=tg?.initDataUnsafe?.user||{};
 const isAdmin=String(telegramUser.id||'')==='9070524391';
 const $=id=>document.getElementById(id);
 let catalog=[],inventory=[],withdrawals=[];
-let stakeMode='car',winMode='target';
+let stakeMode='car',winMode='target',wheelBusy=false;
 
 function showMessage(text){
  const box=$('message');box.textContent=text;box.style.display='block';
@@ -236,7 +266,7 @@ function normalizeInventory(rows){
 async function loadCatalog(){
  try{
   const d=await api('/api/catalog');catalog=d.items||[];
-  renderCatalog();renderTargetOptions();renderGrantOptions();updateUpgradePreview();
+  renderCatalog();renderTargetOptions();renderGrantOptions();updateUpgradePreview();renderWheel();
  }catch(e){showMessage(e.message);}
 }
 function renderCatalog(){
@@ -282,6 +312,56 @@ window.buyItem=async function(itemId){
  }catch(e){showMessage(e.message);}
 };
 
+/* РУЛЕТКА: карточки машин по окружности */
+function renderWheel(){
+ const ring=$('wheelRing');
+ if(!ring)return;
+ ring.style.transition='none';
+ ring.style.transform='rotate(0deg)';
+ const entries=[...catalog].slice(0,11);
+ entries.push({id:'__miss__',name:'МИМО',miss:true});
+ const count=entries.length;
+ ring.innerHTML=entries.map((item,index)=>{
+  const angle=index*360/count;
+  const content=item.miss
+   ?'<span style="font-size:11px;color:#ff7777">МИМО</span>'
+   :`${item.image_url?`<img src="${safeText(item.image_url)}" alt="">`:'<span style="font-size:20px">🚘</span>'}<span>${safeText(item.name)}</span>`;
+  return `<div class="wheel-item ${item.miss?'miss':''}" data-wheel-id="${safeText(item.id)}" style="transform:rotate(${angle}deg) translateY(-112px) rotate(${-angle}deg)">${content}</div>`;
+ }).join('');
+ $('wheelChance').textContent=$('sliderVal').textContent||'—';
+}
+function setWheelChance(value){
+ $('wheelChance').textContent=value||'—';
+}
+function spinWheel(won,targetId){
+ return new Promise(resolve=>{
+  const ring=$('wheelRing'),card=$('rouletteCard');
+  const entries=[...catalog].slice(0,11);
+  entries.push({id:'__miss__',miss:true});
+  if(!entries.length){resolve();return;}
+  let index=won?entries.findIndex(x=>String(x.id)===String(targetId)):entries.findIndex(x=>x.id==='__miss__');
+  if(index<0)index=entries.length-1;
+  const angle=index*360/entries.length;
+  const finalRotation=360*6-angle;
+  card.classList.add('spinning');
+  ring.style.transition='none';
+  ring.style.transform='rotate(0deg)';
+  void ring.offsetWidth;
+  ring.style.transition='transform 5.2s cubic-bezier(.10,.72,.08,1)';
+  ring.style.transform=`rotate(${finalRotation}deg)`;
+  $('wheelLabel').textContent='ROLLING';
+  $('wheelCaption').textContent='Колесо вращается...';
+  const finish=()=>{
+   card.classList.remove('spinning');
+   $('wheelLabel').textContent=won?'WIN':'LOSE';
+   $('wheelCaption').textContent=won?'Указатель остановился на выигранной машине':'Ставка не прошла';
+   resolve();
+  };
+  ring.addEventListener('transitionend',finish,{once:true});
+  setTimeout(finish,5700);
+ });
+}
+
 function chanceFor(stake,target){
  stake=Number(stake);target=Number(target);
  if(!stake||!target)return 0;
@@ -301,7 +381,7 @@ function currentStakeValue(){
 function getTargetForChance(stake,desired){
  if(!stake||!catalog.length)return null;
  return [...catalog].map(item=>({...item,actualChance:chanceFor(stake,item.price)}))
-  .sort((a,b)=>Math.abs(a.actualChance-desired)-Math.abs(b.actualChance-desired))[0]||null;
+  .sort((a,b)=>Math.abs(a.actualChance-desired)-Math.abs(b.actualChance-desired)||Number(b.price)-Number(a.price))[0]||null;
 }
 function getChosenTarget(stake){
  if(winMode==='target')return catalog.find(x=>x.id===$('targetItem').value)||null;
@@ -316,11 +396,17 @@ function updateUpgradePreview(){
   source.textContent=item?`Стоимость ставки: ${money(stake)} вирт.`:'Стоимость ставки: —';
  }
  if(!stake||stake<=0||!target){
-  $('sliderVal').textContent='—';$('targetPreview').textContent='Выбери ставку и выигрыш';return;
+  $('sliderVal').textContent='—';
+  $('targetPreview').textContent='Выбери ставку и выигрыш';
+  setWheelChance('—');
+  $('wheelCaption').textContent='Выбери ставку и желаемую машину';
+  return;
  }
  const chance=chanceFor(stake,target.price);
  $('sliderVal').textContent=`${chance}%`;
  $('targetPreview').textContent=`${target.name} · ${money(target.price)} вирт.`;
+ setWheelChance(`${chance}%`);
+ $('wheelCaption').textContent=`Цель: ${target.name}`;
 }
 function setStakeMode(mode){
  stakeMode=mode;
@@ -346,11 +432,13 @@ $('chanceMode').addEventListener('click',()=>setWinMode('chance'));
 ['sourceItem','targetItem'].forEach(id=>$(id).addEventListener('change',updateUpgradePreview));
 
 $('upgradeButton').addEventListener('click',async()=>{
+ if(wheelBusy)return;
  const stake=currentStakeValue();
- const inventoryId=stakeMode==='car'?$('sourceItem').value:null;
+ const inventoryId=stakeMode==='car'?$ ('sourceItem').value:null;
  const target=getChosenTarget(stake);
  const result=$('upgradeResult');
  result.textContent='';result.className='result';
+
  if(stakeMode==='car'&&!inventoryId)return showMessage('Выбери машину для ставки');
  if(stakeMode==='virts'&&(!Number.isSafeInteger(stake)||stake<=0))return showMessage('Укажи корректную сумму виртов');
  if(!target)return showMessage('Не удалось подобрать целевую машину');
@@ -358,9 +446,16 @@ $('upgradeButton').addEventListener('click',async()=>{
   const source=inventory.find(x=>x.id===inventoryId);
   if(source?.item_id===target.id)return showMessage('Нельзя улучшить машину в саму себя');
  }
+
  const chance=chanceFor(stake,target.price);
  if(!confirm(`Ставка: ${money(stake)} вирт.\nВыигрыш: ${target.name}\nШанс успеха: ${chance}%\n\nСтавка сгорит и при проигрыше, и при победе. Продолжить?`))return;
- $('upgradeButton').disabled=true;$('upgradeButton').textContent='КРУТИМ...';
+
+ wheelBusy=true;
+ $('upgradeButton').disabled=true;
+ $('upgradeButton').textContent='ПОДГОТОВКА...';
+ $('wheelLabel').textContent='READY';
+ $('wheelCaption').textContent='Ожидаем результат сервера...';
+
  try{
   const data=await api('/api/upgrade',{
    stakeType:stakeMode,
@@ -369,20 +464,33 @@ $('upgradeButton').addEventListener('click',async()=>{
    targetItemId:winMode==='target'?target.id:null,
    desiredChance:winMode==='chance'?Number($('desiredChance').value):null
   });
+
   const actualChance=Number(data.chance??chance);
-  if(data.won){
+  const won=Boolean(data.won);
+  const resultTargetId=data.target_id||target.id;
+
+  $('upgradeButton').textContent='ВРАЩЕНИЕ...';
+  await spinWheel(won,resultTargetId);
+
+  if(won){
    result.textContent=`🎉 УСПЕХ! Получена машина: ${data.target_name||target.name}. Шанс был ${actualChance}%.`;
    result.classList.add('success');
   }else{
    result.textContent=`Неудача. Ставка сгорела. Шанс успеха был ${actualChance}%.`;
    result.classList.add('fail');
   }
+
   $('sourceItem').value='';
   await Promise.all([loadInventory(),loadBalance(),loadCatalog()]);
  }catch(e){
-  result.textContent=e.message;result.classList.add('fail');
+  result.textContent=e.message;
+  result.classList.add('fail');
+  $('wheelLabel').textContent='ERROR';
+  $('wheelCaption').textContent='Ошибка апгрейда';
  }finally{
-  $('upgradeButton').disabled=false;$('upgradeButton').textContent='АПГРЕЙД';
+  wheelBusy=false;
+  $('upgradeButton').disabled=false;
+  $('upgradeButton').textContent='АПГРЕЙД';
  }
 });
 
@@ -496,4 +604,4 @@ if(!initData)showMessage('Открой BLACKGRADER через Telegram-бота'
 loadCatalog();loadInventory();loadBalance();
 </script>
 </body>
-</html>
+</html>  
