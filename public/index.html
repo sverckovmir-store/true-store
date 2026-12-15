@@ -7,7 +7,6 @@
 <meta name="theme-color" content="#09090d">
 <title>BLACKGRADER</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
-
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--red:#ed2525;--bg:#09090d;--panel:#14141b;--line:#292933;--gold:#f2c14e;--green:#22d366;--sab:env(safe-area-inset-bottom,0px)}
@@ -25,14 +24,15 @@ h3{font-size:15px;margin:8px 0}
 .muted{color:#92929d;font-size:12px;line-height:1.5}
 button{border:0;border-radius:7px;background:var(--red);color:white;padding:12px;font-weight:bold;cursor:pointer;font-family:inherit}
 button:disabled{opacity:.45}
-input,textarea{width:100%;background:#0d0d13;color:#fff;border:1px solid #34343e;border-radius:7px;padding:12px;margin:6px 0;font-size:16px;font-family:inherit}
+input,textarea,select{width:100%;background:#0d0d13;color:#fff;border:1px solid #34343e;border-radius:7px;padding:12px;margin:6px 0;font-size:16px;font-family:inherit}
+select{color-scheme:dark}
 textarea{min-height:90px}
 .card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:13px;margin:10px 0}
 .head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 .live-dot{font-size:10px;color:#ff5555;letter-spacing:1px}
 .live-dot:before{content:"";display:inline-block;width:7px;height:7px;background:#e33;border-radius:50%;margin-right:6px}
-.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:12px 0}
-.tab{background:#20202a;border:1px solid #363640;color:#aaa;padding:11px 5px;font-size:12px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0}
+.tab{background:#20202a;border:1px solid #363640;color:#aaa;padding:11px 3px;font-size:11px}
 .tab.active{background:#681b1b;border-color:#f33;color:#fff}
 .section{display:none}
 .section.active{display:block}
@@ -68,12 +68,14 @@ textarea{min-height:90px}
 .withdraw-box{border:1px solid #34343e;background:#101016;border-radius:9px;padding:12px;margin-top:12px}
 .history{font-size:12px;border-bottom:1px solid #30303a;padding:9px 0;overflow-wrap:anywhere}
 .badge{color:#f2c14e}
+.shop-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;margin:10px 0}
+.shop-preset{background:#24242e;border:1px solid #3a3a45;padding:12px 5px;font-size:12px}
+.shop-preset.active{background:#681b1b;border-color:#f33}
+.shop-price{font-size:25px;font-weight:900;color:var(--gold);text-align:center;margin:12px 0}
 @media(min-width:700px){main{padding:18px}.dial{width:310px;height:310px}}
 </style>
 </head>
-
 <body>
-
 <header>
  <div>
   <div class="logo">BLACK<span>GRADER</span></div>
@@ -87,27 +89,20 @@ textarea{min-height:90px}
 </header>
 
 <main>
-
 <nav class="tabs">
  <button class="tab active" data-tab="grader">АПГРЕЙД</button>
+ <button class="tab" data-tab="shop">МАГАЗИН</button>
  <button class="tab" data-tab="inventory">ИНВЕНТАРЬ</button>
  <button class="tab" data-tab="withdraw">ВЫВОД</button>
 </nav>
 
 <section class="section active" id="grader">
  <div class="head">
-  <div>
-   <h2>BLACKGRADER</h2>
-   <div class="muted">Апгрейд предметов BLACK RUSSIA</div>
-  </div>
+  <div><h2>BLACKGRADER</h2><div class="muted">Апгрейд предметов BLACK RUSSIA</div></div>
   <span class="live-dot">DEMO</span>
  </div>
-
  <div class="panel">
-  <div class="row">
-   <strong>Исходный предмет</strong>
-   <span class="muted" id="sourceName">Не выбран</span>
-  </div>
+  <div class="row"><strong>Исходный предмет</strong><span class="muted" id="sourceName">Не выбран</span></div>
   <div class="dial" id="dial">
    <svg viewBox="0 0 320 320">
     <circle cx="160" cy="160" r="152" fill="#0b0b10" stroke="#2c2c35" stroke-width="2"/>
@@ -115,98 +110,76 @@ textarea{min-height:90px}
     <circle id="chanceArc" cx="160" cy="160" r="126" fill="none" stroke-width="16" stroke-dasharray="396 792" transform="rotate(-90 160 160)"/>
     <circle cx="160" cy="160" r="104" fill="#101015" stroke="#2c2c35" stroke-width="2"/>
    </svg>
-   <div class="needle" id="needle">
-    <svg viewBox="0 0 320 320">
-     <path d="M160 38L151 12L169 12Z" fill="#fff" stroke="#0a0a0e" stroke-width="1.5"/>
-    </svg>
-   </div>
-   <div class="hub">
-    <b id="chanceNumber">50%</b>
-    <small>ШАНС</small>
-   </div>
+   <div class="needle" id="needle"><svg viewBox="0 0 320 320"><path d="M160 38L151 12L169 12Z" fill="#fff" stroke="#0a0a0e" stroke-width="1.5"/></svg></div>
+   <div class="hub"><b id="chanceNumber">50%</b><small>ШАНС</small></div>
   </div>
-
-  <div class="row">
-   <span class="muted">Цель:</span>
-   <strong id="targetName">BMW</strong>
-  </div>
-
+  <div class="row"><span class="muted">Цель:</span><strong id="targetName">BMW</strong></div>
   <div class="controls">
-   <label class="muted">Желаемый шанс</label>
-   <strong id="sliderVal" style="text-align:right">50%</strong>
+   <label class="muted">Желаемый шанс</label><strong id="sliderVal" style="text-align:right">50%</strong>
    <input type="range" id="chanceSlider" min="1" max="95" value="50">
    <button class="go" id="upgradeButton">АПГРЕЙД</button>
   </div>
-
   <div class="presets">
-   <button class="pb" data-p="20">20%</button>
-   <button class="pb" data-p="35">35%</button>
-   <button class="pb on" data-p="50">50%</button>
-   <button class="pb" data-p="75">75%</button>
+   <button class="pb" data-p="20">20%</button><button class="pb" data-p="35">35%</button>
+   <button class="pb on" data-p="50">50%</button><button class="pb" data-p="75">75%</button>
    <button class="pb" data-p="90">90%</button>
   </div>
   <div class="result" id="upgradeResult"></div>
  </div>
+ <div class="notice">Демонстрационный режим. Результат апгрейда не изменяет настоящий инвентарь и баланс.</div>
+</section>
 
- <div class="notice">
-  Демонстрационный режим. Результат апгрейда не изменяет настоящий инвентарь и баланс. Предметы и вирты в игре не списываются и не выдаются.
+<section class="section" id="shop">
+ <h2>Магазин виртов</h2>
+ <p class="muted">Выбери количество игровой валюты. Оплата проходит через Telegram Stars.</p>
+ <div class="card">
+  <h3>Количество виртов</h3>
+  <div class="shop-presets" id="shopPresets"></div>
+  <label class="muted">Или введи своё количество</label>
+  <input id="shopAmount" type="number" min="100000" max="10000000" step="100000" value="100000" placeholder="Например, 1000000">
+  <div class="shop-price"><span id="shopStars">4</span> ⭐</div>
+  <div class="muted" style="text-align:center">33 ⭐ за 1 000 000 виртов · округление вверх</div>
+  <label class="muted">Игровой никнейм</label>
+  <input id="shopNickname" maxlength="50" placeholder="Твой игровой никнейм">
+  <label class="muted">Игровой банковский счёт</label>
+  <input id="shopBankAccount" maxlength="100" placeholder="Номер игрового счёта">
+  <button class="primary" id="buyButton">КУПИТЬ ЗА STARS</button>
+  <div class="result" id="shopResult"></div>
  </div>
+ <div class="notice">После создания счёта открой чат с ботом и оплати выставленный счёт Telegram Stars. После оплаты администратор получит уведомление и обработает заказ.</div>
 </section>
 
 <section class="section" id="inventory">
- <div class="head">
-  <h2>Мой инвентарь</h2>
-  <button class="secondary" id="refreshInventory">Обновить</button>
- </div>
+ <div class="head"><h2>Мой инвентарь</h2><button class="secondary" id="refreshInventory">Обновить</button></div>
  <p class="muted">Твои настоящие предметы, сохранённые на сервере.</p>
  <div class="result" id="inventoryResult"></div>
  <div class="grid" id="inventoryGrid"></div>
- <div class="notice">
-  Продажа предмета начисляет вирты на доступный баланс. Цена продажи задаётся каталогом магазина.
- </div>
+ <div class="notice">Продажа предмета начисляет вирты на доступный баланс.</div>
 </section>
 
 <section class="section" id="withdraw">
  <h2>Вывод виртов</h2>
  <div class="card">
-  <div class="row">
-   <span class="muted">Доступно</span>
-   <strong id="withdrawAvailable">0</strong>
-  </div>
-  <div class="row" style="margin-top:8px">
-   <span class="muted">Заморожено</span>
-   <strong id="withdrawFrozen">0</strong>
-  </div>
+  <div class="row"><span class="muted">Доступно</span><strong id="withdrawAvailable">0</strong></div>
+  <div class="row" style="margin-top:8px"><span class="muted">Заморожено</span><strong id="withdrawFrozen">0</strong></div>
  </div>
-
  <div class="withdraw-box">
   <h3>Создать заявку</h3>
-  <p class="muted">Укажи данные своего игрового аккаунта. После создания заявки сумма будет заморожена до решения администратора.</p>
-
+  <p class="muted">Укажи данные игрового аккаунта. Сумма будет заморожена до решения администратора.</p>
   <label class="muted">Сумма виртов</label>
   <input id="withdrawAmount" type="number" min="1" step="1" placeholder="Например, 50000">
-
   <label class="muted">Игровой никнейм</label>
   <input id="gameNickname" maxlength="50" placeholder="Твой никнейм">
-
   <label class="muted">Игровой банковский счёт</label>
   <input id="gameBankAccount" maxlength="100" placeholder="Номер игрового счёта">
-
   <label class="muted">Игровой сервер</label>
-  <input id="gameServer" maxlength="80" placeholder="Название сервера">
-
+  <input id="serverSearch" placeholder="Поиск сервера по названию или номеру">
+  <select id="gameServer"><option value="">Выбери сервер</option></select>
   <button class="primary" id="withdrawButton">ОТПРАВИТЬ ЗАЯВКУ</button>
   <div class="result" id="withdrawResult"></div>
  </div>
-
- <div class="card">
-  <h3>Мои заявки</h3>
-  <div id="withdrawHistory" class="muted">Загрузка...</div>
- </div>
-
- <div class="notice">
-  Это перевод внутриигровой валюты BLACK RUSSIA, а не вывод реальных денег. Администратор вручную проверяет заявку и выполняет перевод в игре.
- </div>
+ <div class="card"><h3>Мои заявки</h3><div id="withdrawHistory" class="muted">Загрузка...</div></div>
+ <div class="notice">Это перевод внутриигровой валюты BLACK RUSSIA, а не вывод реальных денег.</div>
 </section>
 
 <section class="panel" style="margin-top:18px">
@@ -216,385 +189,288 @@ textarea{min-height:90px}
  <button class="primary" id="supportButton">ОТПРАВИТЬ СООБЩЕНИЕ</button>
  <div class="result" id="supportResult"></div>
 </section>
-
 </main>
 
 <script>
-const tg = window.Telegram?.WebApp;
+const tg=window.Telegram?.WebApp;
+try{tg?.ready();tg?.expand();tg?.setHeaderColor?.('#101016');tg?.setBackgroundColor?.('#09090d')}catch(e){}
+const $=id=>document.getElementById(id);
+const fmt=n=>Number(n||0).toLocaleString('ru-RU');
+const CIRC=2*Math.PI*126;
 
-try {
- tg?.ready();
- tg?.expand();
- tg?.setHeaderColor?.('#101016');
- tg?.setBackgroundColor?.('#09090d');
-} catch(e) {}
+let inventory=[],available=0,frozen=0,selectedSource=null,chance=50,spinning=false,needleRotation=0;
 
-const $ = id => document.getElementById(id);
-const fmt = n => Number(n || 0).toLocaleString('ru-RU');
-const CIRC = 2 * Math.PI * 126;
-
-let inventory = [];
-let available = 0;
-let frozen = 0;
-let selectedSource = null;
-let targetValue = 500000;
-let chance = 50;
-let spinning = false;
-let needleRotation = 0;
-
-const targets = [
- {name:'Приора',value:50000},
- {name:'BMW',value:500000},
- {name:'Mercedes',value:750000},
- {name:'50 000 виртов',value:50000},
- {name:'100 000 виртов',value:100000},
- {name:'200 000 виртов',value:200000},
- {name:'300 000 виртов',value:300000},
- {name:'500 000 виртов',value:500000},
- {name:'1 000 000 виртов',value:1000000}
+const SERVERS=[
+'RED','GREEN','BLUE','YELLOW','ORANGE','PURPLE','LIME','PINK','CHERRY','BLACK',
+'INDIGO','WHITE','MAGENTA','CRIMSON','GOLD','AZURE','PLATINUM','AQUA','GRAY','ICE',
+'CHILLI','CHOCO','MOSCOW','SPB','UFA','SOCHI','KAZAN','SAMARA','ROSTOV','ANAPA',
+'EKB','KRASNODAR','ARZAMAS','NOVOSIB','GROZNY','SARATOV','OMSK','IRKUTSK',
+'VOLGOGRAD','VORONEZH','BELGOROD','MAKHACHKALA','VLADIKAVKAZ','VLADIVOSTOK',
+'KALININGRAD','CHELYABINSK','KRASNOYARSK','CHEBOKSARY','KHABAROVSK','PERM',
+'TULA','RYAZAN','MURMANSK','PENZA','KURSK','ARKHANGELSK','ORENBURG','KIROV',
+'KEMEROVO','TYUMEN','TOLYATTI','IVANOVO','STAVROPOL','SMOLENSK','PSKOV',
+'BRYANSK','OREL','YAROSLAVL','BARNAUL','LIPETSK','ULYANOVSK','YAKUTSK',
+'TAMBOV','BRATSK','ASTRAKHAN','CHITA','KOSTROMA','VLADIMIR','KALUGA',
+'NOVGOROD','TAGANROG','VOLOGDA','TVER','TOMSK','IZHEVSK','SURGUT','PODOLSK',
+'MAGADAN','CHEREPOVETS','NORILSK','ASTANA','TASHKENT','MINSK'
 ];
 
-function initData() {
- if (!tg?.initData) {
-  throw new Error('Открой приложение через Telegram-бота.');
- }
+const targets=[
+{name:'Приора',value:50000},{name:'BMW',value:500000},
+{name:'Mercedes',value:750000},{name:'50 000 виртов',value:50000},
+{name:'100 000 виртов',value:100000},{name:'200 000 виртов',value:200000},
+{name:'300 000 виртов',value:300000},{name:'500 000 виртов',value:500000},
+{name:'1 000 000 виртов',value:1000000}
+];
+
+function initData(){
+ if(!tg?.initData)throw new Error('Открой приложение через Telegram-бота.');
  return tg.initData;
 }
-
-async function api(url, body = {}) {
- const response = await fetch(url, {
-  method:'POST',
-  headers:{'Content-Type':'application/json'},
-  body:JSON.stringify({
-   ...body,
-   initData:initData()
-  })
- });
-
- const data = await response.json();
-
- if (!response.ok) {
-  throw new Error(data.error || 'Ошибка сервера');
- }
-
+async function api(url,body={}){
+ const response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,initData:initData()})});
+ const data=await response.json();
+ if(!response.ok)throw new Error(data.error||'Ошибка сервера');
  return data;
 }
 
-// Переключение разделов
-document.querySelectorAll('.tab').forEach(button => {
- button.addEventListener('click', () => {
-  document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
-  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
-
+// Навигация
+document.querySelectorAll('.tab').forEach(button=>{
+ button.addEventListener('click',()=>{
+  document.querySelectorAll('.tab').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   button.classList.add('active');
   $(button.dataset.tab).classList.add('active');
-
-  if (button.dataset.tab === 'inventory') loadInventory();
-  if (button.dataset.tab === 'withdraw') {
-   loadInventory();
-   loadWithdrawals();
-  }
+  if(button.dataset.tab==='inventory')loadInventory();
+  if(button.dataset.tab==='withdraw'){loadInventory();loadWithdrawals();}
  });
 });
 
-function updateBalance() {
- $('availableBalance').textContent = fmt(available);
- $('frozenBalance').textContent = fmt(frozen);
- $('withdrawAvailable').textContent = fmt(available);
- $('withdrawFrozen').textContent = fmt(frozen);
+// Серверы для выбора
+function renderServers(filter=''){
+ const select=$('gameServer');
+ const old=select.value;
+ select.innerHTML='<option value="">Выбери сервер</option>';
+ SERVERS.forEach((name,index)=>{
+  const label=`${index+1}. ${name}`;
+  if(filter && !label.toLowerCase().includes(filter.toLowerCase()))return;
+  const option=document.createElement('option');
+  option.value=name;
+  option.textContent=label;
+  select.appendChild(option);
+ });
+ if([...select.options].some(o=>o.value===old))select.value=old;
 }
+renderServers();
+$('serverSearch').addEventListener('input',e=>renderServers(e.target.value));
 
-// Загрузка настоящего инвентаря
-async function loadInventory() {
- $('inventoryResult').textContent = 'Загружаем инвентарь...';
+// Магазин: пресеты от 100 тыс. до 1 млн, затем до 10 млн
+const shopAmounts=[];
+for(let n=100000;n<=1000000;n+=100000)shopAmounts.push(n);
+for(let n=2000000;n<=10000000;n+=1000000)shopAmounts.push(n);
 
- try {
-  const data = await api('/api/inventory');
+function starsFor(amount){return Math.ceil(amount*33/1000000)}
+function updateShop(){
+ const amount=Number($('shopAmount').value);
+ const valid=Number.isSafeInteger(amount)&&amount>=100000&&amount<=10000000;
+ $('shopStars').textContent=valid?starsFor(amount):'—';
+ document.querySelectorAll('.shop-preset').forEach(b=>{
+  b.classList.toggle('active',Number(b.dataset.amount)===amount);
+ });
+}
+shopAmounts.forEach(amount=>{
+ const button=document.createElement('button');
+ button.className='shop-preset';
+ button.dataset.amount=amount;
+ button.textContent=fmt(amount);
+ button.addEventListener('click',()=>{
+  $('shopAmount').value=amount;
+  updateShop();
+ });
+ $('shopPresets').appendChild(button);
+});
+$('shopAmount').addEventListener('input',updateShop);
+updateShop();
 
-  inventory = data.inventory || [];
-  available = Number(data.balance?.available || 0);
-  frozen = Number(data.balance?.frozen || 0);
+$('buyButton').addEventListener('click',async()=>{
+ const button=$('buyButton'),result=$('shopResult');
+ const amount=Number($('shopAmount').value);
+ const gameNickname=$('shopNickname').value.trim();
+ const gameBankAccount=$('shopBankAccount').value.trim();
 
-  updateBalance();
-  renderInventory();
-
-  $('inventoryResult').textContent =
-   inventory.length ? 'Предметов: ' + inventory.length : 'Инвентарь пока пуст.';
-
-  renderUpgradeSource();
-
- } catch(error) {
-  $('inventoryResult').textContent = error.message;
+ if(!Number.isSafeInteger(amount)||amount<100000||amount>10000000){
+  result.textContent='Выбери сумму от 100 000 до 10 000 000 виртов.';
+  return;
  }
-}
-
-function renderInventory() {
- const grid = $('inventoryGrid');
- grid.innerHTML = '';
-
- if (!inventory.length) {
-  grid.innerHTML = '<div class="muted">Пока нет предметов.</div>';
+ if(!gameNickname||gameNickname.length>50){
+  result.textContent='Введи игровой никнейм.';
+  return;
+ }
+ if(!gameBankAccount||gameBankAccount.length>100){
+  result.textContent='Введи игровой банковский счёт.';
   return;
  }
 
- inventory.forEach(item => {
-  const card = document.createElement('div');
-  card.className = 'item';
+ button.disabled=true;
+ result.textContent='Создаём счёт Telegram Stars...';
+ try{
+  const data=await api('/api/create-order',{
+   packageAmount:amount,gameNickname,gameBankAccount
+  });
+  result.textContent=`Счёт на ${fmt(amount)} виртов создан: ${data.stars} ⭐. Открой чат с ботом и оплати счёт.`;
+ }catch(error){result.textContent=error.message}
+ finally{button.disabled=false}
+});
 
-  if (selectedSource === item.id) card.classList.add('selected');
+// Баланс
+function updateBalance(){
+ $('availableBalance').textContent=fmt(available);
+ $('frozenBalance').textContent=fmt(frozen);
+ $('withdrawAvailable').textContent=fmt(available);
+ $('withdrawFrozen').textContent=fmt(frozen);
+}
 
-  if (item.image_url) {
-   const img = document.createElement('img');
-   img.src = item.image_url;
-   img.alt = '';
-   img.onerror = () => img.remove();
-   card.appendChild(img);
+// Инвентарь
+async function loadInventory(){
+ $('inventoryResult').textContent='Загружаем инвентарь...';
+ try{
+  const data=await api('/api/inventory');
+  inventory=data.inventory||[];
+  available=Number(data.balance?.available||0);
+  frozen=Number(data.balance?.frozen||0);
+  updateBalance();
+  renderInventory();
+  $('inventoryResult').textContent=inventory.length?'Предметов: '+inventory.length:'Инвентарь пока пуст.';
+  renderUpgradeSource();
+ }catch(error){$('inventoryResult').textContent=error.message}
+}
+
+function renderInventory(){
+ const grid=$('inventoryGrid');grid.innerHTML='';
+ if(!inventory.length){grid.innerHTML='<div class="muted">Пока нет предметов.</div>';return}
+ inventory.forEach(item=>{
+  const card=document.createElement('div');card.className='item';
+  if(selectedSource===item.id)card.classList.add('selected');
+  if(item.image_url){
+   const img=document.createElement('img');img.src=item.image_url;img.alt='';
+   img.onerror=()=>img.remove();card.appendChild(img);
   }
-
-  const name = document.createElement('strong');
-  name.textContent = item.name;
-  card.appendChild(name);
-
-  const price = document.createElement('div');
-  price.className = 'price';
-  price.textContent = 'Продажа: ' + fmt(item.sell_price) + ' вирт';
-  card.appendChild(price);
-
-  const select = document.createElement('button');
-  select.className = 'secondary';
-  select.textContent = selectedSource === item.id ? 'Выбран' : 'Выбрать';
-  select.onclick = () => {
-   selectedSource = item.id;
-   renderInventory();
-   renderUpgradeSource();
-  };
+  const name=document.createElement('strong');name.textContent=item.name;card.appendChild(name);
+  const price=document.createElement('div');price.className='price';
+  price.textContent='Продажа: '+fmt(item.sell_price)+' вирт';card.appendChild(price);
+  const select=document.createElement('button');select.className='secondary';
+  select.textContent=selectedSource===item.id?'Выбран':'Выбрать';
+  select.onclick=()=>{selectedSource=item.id;renderInventory();renderUpgradeSource()};
   card.appendChild(select);
-
-  const sell = document.createElement('button');
-  sell.className = 'green';
-  sell.textContent = 'Продать';
-  sell.onclick = () => sellItem(item.id, sell);
-  card.appendChild(sell);
-
+  const sell=document.createElement('button');sell.className='green';sell.textContent='Продать';
+  sell.onclick=()=>sellItem(item.id,sell);card.appendChild(sell);
   grid.appendChild(card);
  });
 }
 
-async function sellItem(id, button) {
- if (!confirm('Продать этот предмет?')) return;
-
- button.disabled = true;
- button.textContent = 'Продажа...';
-
- try {
-  await api('/api/sell-item', {inventoryId:id});
-  if (selectedSource === id) selectedSource = null;
-
-  $('inventoryResult').textContent = 'Предмет продан!';
+async function sellItem(id,button){
+ if(!confirm('Продать этот предмет?'))return;
+ button.disabled=true;button.textContent='Продажа...';
+ try{
+  await api('/api/sell-item',{inventoryId:id});
+  if(selectedSource===id)selectedSource=null;
+  $('inventoryResult').textContent='Предмет продан!';
   await loadInventory();
-
- } catch(error) {
-  $('inventoryResult').textContent = error.message;
-  button.disabled = false;
-  button.textContent = 'Продать';
+ }catch(error){
+  $('inventoryResult').textContent=error.message;
+  button.disabled=false;button.textContent='Продать';
  }
 }
+$('refreshInventory').addEventListener('click',loadInventory);
 
-$('refreshInventory').addEventListener('click', loadInventory);
+function renderUpgradeSource(){
+ const item=inventory.find(i=>i.id===selectedSource);
+ $('sourceName').textContent=item?item.name+' · '+fmt(item.sell_price)+' вирт':'Не выбран';
+}
 
 // Демо-апгрейд
-function renderUpgradeSource() {
- const item = inventory.find(i => i.id === selectedSource);
-
- $('sourceName').textContent = item
-  ? item.name + ' · ' + fmt(item.sell_price) + ' вирт'
-  : 'Не выбран';
+function updateDial(){
+ $('chanceNumber').textContent=chance+'%';
+ $('sliderVal').textContent=chance+'%';
+ $('chanceArc').style.strokeDasharray=`${chance/100*CIRC} ${CIRC}`;
+ document.querySelectorAll('.pb').forEach(b=>b.classList.toggle('on',Number(b.dataset.p)===chance));
 }
-
-function updateDial() {
- $('chanceNumber').textContent = chance + '%';
- $('sliderVal').textContent = chance + '%';
- $('chanceArc').style.strokeDasharray =
-  `${chance / 100 * CIRC} ${CIRC}`;
-
- document.querySelectorAll('.pb').forEach(b => {
-  b.classList.toggle('on', Number(b.dataset.p) === chance);
- });
-}
-
-$('chanceSlider').addEventListener('input', e => {
- chance = Number(e.target.value);
- updateDial();
-});
-
-document.querySelectorAll('.pb').forEach(button => {
- button.addEventListener('click', () => {
-  chance = Number(button.dataset.p);
-  $('chanceSlider').value = chance;
-  updateDial();
- });
-});
-
-$('upgradeButton').addEventListener('click', async () => {
- if (spinning) return;
-
- const item = inventory.find(i => i.id === selectedSource);
-
- if (!item) {
-  $('upgradeResult').textContent = 'Сначала выбери предмет в инвентаре.';
-  return;
- }
-
- spinning = true;
- $('upgradeButton').disabled = true;
- $('upgradeResult').textContent = 'Идёт демонстрационная попытка...';
-
- const win = Math.random() * 100 < chance;
- const from = needleRotation;
- const to = from + 360 * 6 + Math.random() * 360;
- needleRotation = to;
-
- const start = performance.now();
- const duration = 7000;
-
- function animate(now) {
-  const p = Math.min(1, (now - start) / duration);
-  const eased = 1 - Math.pow(1 - p, 4);
-
-  $('needle').style.transform =
-   `rotate(${from + (to - from) * eased}deg)`;
-
-  if (p < 1) {
-   requestAnimationFrame(animate);
-  } else {
-   spinning = false;
-   $('upgradeButton').disabled = false;
-   $('dial').classList.remove('win','lose');
-   $('dial').classList.add(win ? 'win' : 'lose');
-
-   $('upgradeResult').textContent = win
-    ? 'Успех! Это только демонстрация — предмет не выдан.'
-    : 'Неудача. Это только демонстрация — предмет не списан.';
+$('chanceSlider').addEventListener('input',e=>{chance=Number(e.target.value);updateDial()});
+document.querySelectorAll('.pb').forEach(button=>button.addEventListener('click',()=>{
+ chance=Number(button.dataset.p);$('chanceSlider').value=chance;updateDial();
+}));
+$('upgradeButton').addEventListener('click',()=>{
+ if(spinning)return;
+ const item=inventory.find(i=>i.id===selectedSource);
+ if(!item){$('upgradeResult').textContent='Сначала выбери предмет в инвентаре.';return}
+ spinning=true;$('upgradeButton').disabled=true;
+ $('upgradeResult').textContent='Идёт демонстрационная попытка...';
+ const win=Math.random()*100<chance,from=needleRotation,to=from+360*6+Math.random()*360;
+ needleRotation=to;const start=performance.now(),duration=7000;
+ function animate(now){
+  const p=Math.min(1,(now-start)/duration),eased=1-Math.pow(1-p,4);
+  $('needle').style.transform=`rotate(${from+(to-from)*eased}deg)`;
+  if(p<1)requestAnimationFrame(animate);
+  else{
+   spinning=false;$('upgradeButton').disabled=false;
+   $('dial').classList.remove('win','lose');$('dial').classList.add(win?'win':'lose');
+   $('upgradeResult').textContent=win?'Успех! Это демонстрация — предмет не выдан.':'Неудача. Это демонстрация — предмет не списан.';
   }
  }
-
  requestAnimationFrame(animate);
 });
-
 updateDial();
 
-// Создание заявки на вывод
-$('withdrawButton').addEventListener('click', async () => {
- const button = $('withdrawButton');
- const result = $('withdrawResult');
+// Вывод
+$('withdrawButton').addEventListener('click',async()=>{
+ const button=$('withdrawButton'),result=$('withdrawResult');
+ const amount=Number($('withdrawAmount').value);
+ const gameNickname=$('gameNickname').value.trim();
+ const gameBankAccount=$('gameBankAccount').value.trim();
+ const gameServer=$('gameServer').value;
 
- const amount = Number($('withdrawAmount').value);
- const gameNickname = $('gameNickname').value.trim();
- const gameBankAccount = $('gameBankAccount').value.trim();
- const gameServer = $('gameServer').value.trim();
+ if(!Number.isSafeInteger(amount)||amount<=0){result.textContent='Введи корректную сумму.';return}
+ if(amount>available){result.textContent='Недостаточно доступных виртов.';return}
+ if(!gameNickname||!gameBankAccount||!gameServer){result.textContent='Заполни все игровые данные и выбери сервер.';return}
 
- if (!Number.isSafeInteger(amount) || amount <= 0) {
-  result.textContent = 'Введи корректную сумму.';
-  return;
- }
-
- if (amount > available) {
-  result.textContent = 'Недостаточно доступных виртов.';
-  return;
- }
-
- if (!gameNickname || !gameBankAccount || !gameServer) {
-  result.textContent = 'Заполни все игровые данные.';
-  return;
- }
-
- button.disabled = true;
- result.textContent = 'Создаём заявку...';
-
- try {
-  await api('/api/create-withdrawal', {
-   amount,
-   gameNickname,
-   gameBankAccount,
-   gameServer
-  });
-
-  result.textContent = 'Заявка отправлена администратору!';
-  $('withdrawAmount').value = '';
-  await loadInventory();
-  await loadWithdrawals();
-
- } catch(error) {
-  result.textContent = error.message;
- } finally {
-  button.disabled = false;
- }
+ button.disabled=true;result.textContent='Создаём заявку...';
+ try{
+  await api('/api/create-withdrawal',{amount,gameNickname,gameBankAccount,gameServer});
+  result.textContent='Заявка отправлена администратору!';
+  $('withdrawAmount').value='';
+  await loadInventory();await loadWithdrawals();
+ }catch(error){result.textContent=error.message}
+ finally{button.disabled=false}
 });
 
-// История заявок
-async function loadWithdrawals() {
- const box = $('withdrawHistory');
- box.textContent = 'Загрузка...';
-
- try {
-  const data = await api('/api/withdrawals');
-  const list = data.withdrawals || [];
-
-  box.innerHTML = '';
-
-  if (!list.length) {
-   box.textContent = 'Заявок пока нет.';
-   return;
-  }
-
-  list.forEach(request => {
-   const row = document.createElement('div');
-   row.className = 'history';
-
-   const status = {
-    pending:'Ожидает проверки',
-    processing:'В обработке',
-    completed:'Выполнена',
-    rejected:'Отклонена'
-   }[request.status] || request.status;
-
-   row.textContent =
-    fmt(request.amount) + ' вирт · ' + status;
-
+// История
+async function loadWithdrawals(){
+ const box=$('withdrawHistory');box.textContent='Загрузка...';
+ try{
+  const data=await api('/api/withdrawals'),list=data.withdrawals||[];
+  box.innerHTML='';
+  if(!list.length){box.textContent='Заявок пока нет.';return}
+  list.forEach(request=>{
+   const row=document.createElement('div');row.className='history';
+   const status={pending:'Ожидает проверки',processing:'В обработке',completed:'Выполнена',rejected:'Отклонена'}[request.status]||request.status;
+   row.textContent=fmt(request.amount)+' вирт · '+(request.game_server||'')+' · '+status;
    box.appendChild(row);
   });
-
- } catch(error) {
-  box.textContent = error.message;
- }
+ }catch(error){box.textContent=error.message}
 }
 
 // Поддержка
-$('supportButton').addEventListener('click', async () => {
- const message = $('supportMessage').value.trim();
- const result = $('supportResult');
- const button = $('supportButton');
-
- if (!message) {
-  result.textContent = 'Напиши сообщение.';
-  return;
- }
-
- button.disabled = true;
- result.textContent = 'Отправляем...';
-
- try {
-  await api('/api/support', {message});
-  result.textContent = 'Сообщение отправлено!';
-  $('supportMessage').value = '';
- } catch(error) {
-  result.textContent = error.message;
- } finally {
-  button.disabled = false;
- }
+$('supportButton').addEventListener('click',async()=>{
+ const message=$('supportMessage').value.trim(),result=$('supportResult'),button=$('supportButton');
+ if(!message){result.textContent='Напиши сообщение.';return}
+ button.disabled=true;result.textContent='Отправляем...';
+ try{
+  await api('/api/support',{message});
+  result.textContent='Сообщение отправлено!';$('supportMessage').value='';
+ }catch(error){result.textContent=error.message}
+ finally{button.disabled=false}
 });
 
-// Первичная загрузка
 loadInventory();
 </script>
 </body>
