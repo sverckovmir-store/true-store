@@ -7,12 +7,8 @@ const path = require('path');
 const app = express();
 app.use(express.json({ limit: '100kb' }));
 
-if (
-  !process.env.BOT_TOKEN ||
-  !process.env.ADMIN_ID ||
-  !process.env.SUPABASE_URL ||
-  !process.env.SUPABASE_SECRET_KEY
-) {
+if (!process.env.BOT_TOKEN || !process.env.ADMIN_ID ||
+    !process.env.SUPABASE_URL || !process.env.SUPABASE_SECRET_KEY) {
   throw new Error('Проверь переменные окружения Render');
 }
 
@@ -44,12 +40,7 @@ function getTelegramUser(initData) {
   const authDate = Number(params.get('auth_date'));
   const now = Date.now() / 1000;
 
-  if (
-    !hash ||
-    !authDate ||
-    now - authDate > 86400 ||
-    authDate > now + 60
-  ) {
+  if (!hash || !authDate || now - authDate > 86400 || authDate > now + 60) {
     throw new Error('Данные Telegram устарели');
   }
 
@@ -59,13 +50,11 @@ function getTelegramUser(initData) {
     .map(([key, value]) => `${key}=${value}`)
     .join('\n');
 
-  const secret = crypto
-    .createHmac('sha256', 'WebAppData')
+  const secret = crypto.createHmac('sha256', 'WebAppData')
     .update(process.env.BOT_TOKEN)
     .digest();
 
-  const calculated = crypto
-    .createHmac('sha256', secret)
+  const calculated = crypto.createHmac('sha256', secret)
     .update(checkString)
     .digest('hex');
 
@@ -107,9 +96,8 @@ function formatNumber(value) {
 }
 
 function validUuid(value) {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-    String(value || '')
-  );
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+    .test(String(value || ''));
 }
 
 bot.onText(/\/start/, async (msg) => {
@@ -121,32 +109,57 @@ bot.onText(/\/start/, async (msg) => {
 
   await bot.sendMessage(msg.chat.id, 'Открывай приложение:', {
     reply_markup: {
-      inline_keyboard: [[
-        {
-          text: '🛍 Открыть BLACKGRADER',
-          web_app: { url: WEB_APP_URL }
-        }
-      ]]
+      inline_keyboard: [[{
+        text: '🛍 Открыть BLACKGRADER',
+        web_app: { url: WEB_APP_URL }
+      }]]
     }
   });
 });
 
-// Каталог машин
+// Каталог магазина
 app.post('/api/catalog', async (req, res) => {
   try {
     getUser(req);
 
     const { data, error } = await db
       .from('item_catalog')
-      .select('id,name,price,image_url')
+      .select('id,name,price,image_url,sell_price')
       .gt('price', 0)
       .order('price', { ascending: true });
 
     if (error) throw error;
-
     res.json({ items: data || [] });
   } catch (e) {
     sendError(res, e, 'Не удалось загрузить каталог');
+  }
+});
+
+// Призы низкой рулетки
+app.post('/api/roulette/low/prizes', async (req, res) => {
+  try {
+    getUser(req);
+
+    const { data, error } = await db
+      .from('item_catalog')
+      .select('id,name,image_url,sell_price,roulette_chance')
+      .eq('roulette_tier', 'low')
+      .gt('roulette_chance', 0)
+      .order('id');
+
+    if (error) throw error;
+
+    const total = (data || []).reduce(
+      (sum, item) => sum + Number(item.roulette_chance || 0), 0
+    );
+
+    if (total !== 100) {
+      throw new Error('Шансы рулетки настроены неправильно');
+    }
+
+    res.json({ items: data || [] });
+  } catch (e) {
+    sendError(res, e, 'Не удалось загрузить призы рулетки');
   }
 });
 
@@ -164,14 +177,13 @@ app.post('/api/create-item-order', async (req, res) => {
     });
 
     if (error) throw error;
-
     res.json(data || { ok: true });
   } catch (e) {
     sendError(res, e, 'Не удалось купить машину');
   }
 });
 
-// Баланс игрока
+// Баланс
 app.post('/api/balance', async (req, res) => {
   try {
     const user = getUser(req);
@@ -194,88 +206,56 @@ app.post('/api/balance', async (req, res) => {
   }
 });
 
-// Инвентарь
+// Инвентарь с ценой продажи
 app.post('/api/inventory', async (req, res) => {
   try {
     const user = getUser(req);
 
     const { data, error } = await db
       .from('inventory')
-      .select('id,item_id,created_at,item_catalog(id,name,price,image_url)')
+      .select('id,item_id,created_at,item_catalog(id,name,price,image_url,sell_price)')
       .eq('telegram_id', user.id)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-
     res.json({ items: data || [] });
   } catch (e) {
     sendError(res, e, 'Не удалось загрузить инвентарь');
   }
 });
 
-// Апгрейд: ставка машиной или виртами
-app.post('/api/upgrade', async (req, res) => {
+// Продажа машины из инвентаря
+app.post('/api/sell-item', async (req, res) => {
   try {
     const user = getUser(req);
+    const inventoryId = String(req.body.inventoryId || '');
 
-    const stakeType = String(req.body.stakeType || '');
-    const inventoryId = req.body.inventoryId
-      ? String(req.body.inventoryId)
-      : null;
-    const stakeAmount = Number(req.body.stakeAmount || 0);
-    const targetItemId = req.body.targetItemId
-      ? String(req.body.targetItemId)
-      : null;
-    const desiredChance = req.body.desiredChance == null
-      ? null
-      : Number(req.body.desiredChance);
-
-    if (!['car', 'virts'].includes(stakeType)) {
-      throw new Error('Выбери ставку');
+    if (!validUuid(inventoryId)) {
+      throw new Error('Неверная машина для продажи');
     }
 
-    if (stakeType === 'car' && !validUuid(inventoryId)) {
-      throw new Error('Выбери машину из инвентаря');
-    }
-
-    if (
-      stakeType === 'virts' &&
-      (!Number.isSafeInteger(stakeAmount) || stakeAmount <= 0)
-    ) {
-      throw new Error('Укажи правильную сумму ставки');
-    }
-
-    if (targetItemId && targetItemId.length > 100) {
-      throw new Error('Неверная целевая машина');
-    }
-
-    if (
-      desiredChance !== null &&
-      (!Number.isInteger(desiredChance) ||
-       desiredChance < 5 ||
-       desiredChance > 90)
-    ) {
-      throw new Error('Шанс должен быть от 5 до 90');
-    }
-
-    if (!targetItemId && desiredChance === null) {
-      throw new Error('Выбери машину или желаемый шанс');
-    }
-
-    const { data, error } = await db.rpc('perform_upgrade_v2', {
-      p_telegram_id: user.id,
-      p_stake_type: stakeType,
-      p_inventory_id: inventoryId,
-      p_stake_amount: stakeAmount,
-      p_target_item_id: targetItemId,
-      p_desired_chance: desiredChance
+    const { data, error } = await db.rpc('sell_inventory_item', {
+      p_telegram_id: Number(user.id),
+      p_inventory_id: inventoryId
     });
 
     if (error) throw error;
+    if (data?.ok === false) throw new Error(data.error || 'Продажа не выполнена');
 
-    res.json(data);
+    res.json(data || { ok: true });
   } catch (e) {
-    sendError(res, e, 'Не удалось выполнить апгрейд');
+    sendError(res, e, 'Не удалось продать машину');
+  }
+});
+
+// Старый апгрейд отключён: машины теперь продаются,
+// а рулетка работает через отдельный endpoint.
+app.post('/api/upgrade', async (req, res) => {
+  try {
+    getUser(req);
+    throw new Error('Апгрейд отключён. Используй рулетку или продай машину.');
+  } catch (e) {
+    sendError(res, e, 'Апгрейд отключён');
   }
 });
 
@@ -291,7 +271,7 @@ app.post('/api/admin/data', async (req, res) => {
       db.from('withdrawal_requests').select('*')
         .order('created_at', { ascending: false }).limit(100),
       db.from('inventory')
-        .select('*,item_catalog(name,price)')
+        .select('*,item_catalog(name,price,sell_price)')
         .order('created_at', { ascending: false }).limit(100)
     ]);
 
@@ -310,7 +290,8 @@ app.post('/api/admin/data', async (req, res) => {
     sendError(res, e, 'Ошибка админ-панели');
   }
 });
-// Сохранение машины в каталоге
+
+// Сохранение машины. Не перезаписываем sell_price и шансы рулетки.
 app.post('/api/admin/save-item', async (req, res) => {
   try {
     const user = getUser(req);
@@ -338,20 +319,18 @@ app.post('/api/admin/save-item', async (req, res) => {
         name,
         image_url: imageUrl || null,
         price,
-        sell_price: 0,
         stars_price: 1,
         upgrade_chance: 0
       });
 
     if (error) throw error;
-
     res.json({ ok: true });
   } catch (e) {
     sendError(res, e, 'Не удалось сохранить машину');
   }
 });
 
-// Выдача машины игроку администратором
+// Выдача машины игроку
 app.post('/api/admin/grant-item', async (req, res) => {
   try {
     const user = getUser(req);
@@ -366,21 +345,17 @@ app.post('/api/admin/grant-item', async (req, res) => {
 
     if (!itemId) throw new Error('Не выбрана машина');
 
-    const { error } = await db
-      .from('inventory')
-      .insert({
-        telegram_id: telegramId,
-        item_id: itemId
-      });
+    const { error } = await db.from('inventory').insert({
+      telegram_id: telegramId,
+      item_id: itemId
+    });
 
     if (error) throw error;
-
     res.json({ ok: true });
   } catch (e) {
     sendError(res, e, 'Не удалось выдать машину');
   }
 });
-
 // Создание заявки на вывод игровых виртов
 app.post('/api/create-withdrawal', async (req, res) => {
   try {
@@ -432,14 +407,13 @@ app.post('/api/withdrawals', async (req, res) => {
       .order('created_at', { ascending: false });
 
     if (error) throw error;
-
     res.json({ withdrawals: data || [] });
   } catch (e) {
     sendError(res, e, 'Не удалось загрузить заявки');
   }
 });
 
-// Покупка пакета виртов за Telegram Stars
+// Покупка виртов за Telegram Stars
 app.post('/api/create-order', async (req, res) => {
   try {
     const user = getUser(req);
@@ -541,7 +515,7 @@ bot.on('pre_checkout_query', async (query) => {
   }
 });
 
-// Успешная оплата пакета виртов
+// Успешная оплата виртов
 bot.on('message', async (msg) => {
   if (!msg.successful_payment) return;
 
@@ -616,50 +590,28 @@ bot.on('message', async (msg) => {
   }
 });
 
+// Запуск низкой рулетки
+app.post('/api/roulette/low/spin', async (req, res) => {
+  try {
+    const user = getUser(req);
+
+    const { data, error } = await db.rpc('spin_low_roulette', {
+      p_telegram_id: Number(user.id)
+    });
+
+    if (error) throw error;
+    res.json(data);
+  } catch (e) {
+    sendError(res, e, 'Не удалось запустить рулетку');
+  }
+});
+
 app.get('/health', (req, res) => {
   res.json({ ok: true, service: 'TRUE STORE' });
 });
 
 const PORT = process.env.PORT || 3000;
-// LOW ROULETTE API
-app.post('/api/roulette/low/spin', async (req, res) => {
-  try {
-    const user = getUser(req);
 
-    if (!user) {
-      return res.status(401).json({
-        ok: false,
-        error: 'Необходима авторизация'
-      });
-    }
-
-    const { data, error } = await supabase.rpc(
-      'spin_low_roulette',
-      {
-        p_telegram_id: Number(user.id)
-      }
-    );
-
-    if (error) {
-      console.error('LOW ROULETTE ERROR:', error);
-
-      return res.status(400).json({
-        ok: false,
-        error: 'Не удалось запустить рулетку'
-      });
-    }
-
-    return res.json(data);
-
-  } catch (error) {
-    console.error(error);
-
-    return res.status(500).json({
-      ok: false,
-      error: 'Внутренняя ошибка сервера'
-    });
-  }
-});
 app.listen(PORT, () => {
   console.log(`TRUE STORE запущен на порту ${PORT}`);
 });
