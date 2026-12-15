@@ -587,3 +587,101 @@ renderItems();renderHistory();syncSound();
 </script>
 </body>
 </html>
+<script>
+const tg=window.Telegram?.WebApp;
+try{tg?.ready();tg?.expand();tg?.setHeaderColor?.('#101016');tg?.setBackgroundColor?.('#09090d')}catch(e){}
+const haptic=(kind,type)=>{try{kind==='impact'?tg?.HapticFeedback?.impactOccurred(type):tg?.HapticFeedback?.notificationOccurred(type)}catch(e){}};
+const ITEMS=[
+{id:'priora',name:'Приора',value:50000,type:'car',image:'/img/cars/priora.webp'},
+{id:'bmw',name:'BMW',value:500000,type:'car',image:'/img/cars/bmw.webp'},
+{id:'mercedes',name:'Mercedes',value:750000,type:'car',image:'/img/cars/mercedes.webp'},
+{id:'v50000',name:'Вирты',value:50000,type:'virt'},
+{id:'v100000',name:'Вирты',value:100000,type:'virt'},
+{id:'v200000',name:'Вирты',value:200000,type:'virt'},
+{id:'v300000',name:'Вирты',value:300000,type:'virt'},
+{id:'v500000',name:'Вирты',value:500000,type:'virt'},
+{id:'v1000000',name:'Вирты',value:1000000,type:'virt'}
+].sort((a,b)=>a.value-b.value);
+const DEMO_INVENTORY=['priora','v100000','v200000','bmw'];
+let srcId='priora',tgtId='v100000',preset=50,filter='all',sortDir=1,spinning=false,needleRot=0,attempts=[];
+const $=id=>document.getElementById(id);
+const byId=id=>ITEMS.find(i=>i.id===id);
+const fmt=n=>Number(n).toLocaleString('ru-RU');
+const fmtPct=n=>(Number.isInteger(n)?String(n):n.toFixed(1).replace('.',','))+'%';
+const CIRC=2*Math.PI*126;
+const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+const title=it=>it.type==='virt'?fmt(it.value)+' вирт':it.name;
+const hint=t=>$('upgradeResult').textContent=t;
+const tier=v=>v>=750000?'t3':v>=300000?'t2':v>=100000?'t1':'t0';
+const chanceOf=(s,t)=>t.value<=s.value?95:Math.round(Math.min(95,Math.max(1,s.value/t.value*100))*10)/10;
+const curChance=(s,t)=>preset!=null?preset:chanceOf(s,t);
+const rnd=()=>window.crypto?.getRandomValues?crypto.getRandomValues(new Uint32Array(1))[0]/4294967296:Math.random();
+const price=v=>`<div class="pr"><svg class="coin"><use href="#ico-coin"/></svg>${fmt(v)}</div>`;
+const art=it=>`<div class="art"><svg><use href="#ico-${it.type}"/></svg>${it.image?`<img src="${it.image}" alt="" loading="lazy" onerror="this.remove()">`:''}</div>`;
+const card=(it,sel,click,extra,dim)=>`<div class="icard ${tier(it.value)}${sel?' selected':''}${dim?' dim':''}"${click?` onclick="${click}"`:''}>${art(it)}<div class="inf"><div class="nm">${it.name}</div>${price(it.value)}${extra||''}</div></div>`;
+const slot=(lbl,it,extra)=>`<div class="lbl">${lbl}</div><div class="icard ${tier(it.value)} selected" style="cursor:default">${art(it)}<div class="inf"><div class="nm">${title(it)}</div>${price(it.value)}${extra||''}</div></div>`;
+
+function fixTarget(){const s=byId(srcId);if(byId(tgtId).value>s.value)return;const next=ITEMS.find(i=>i.value>s.value);if(next)tgtId=next.id}
+function renderItems(){
+const s=byId(srcId);$('invCount').textContent=DEMO_INVENTORY.length+' шт.';
+$('sourceInventory').innerHTML=DEMO_INVENTORY.map(id=>card(byId(id),id===srcId,`selectItem('source','${id}')`)).join('');
+$('targetInventory').innerHTML=ITEMS.filter(i=>filter==='all'||i.type===filter).sort((a,b)=>(a.value-b.value)*sortDir).map(it=>{const dim=it.value<=s.value;return card(it,it.id===tgtId,dim?'':`selectItem('target','${it.id}')`,dim?'<div class="ch">не дороже исходного</div>':'',dim)}).join('');
+updateSelectedItems();
+}
+function renderHistory(){$('histList').innerHTML=attempts.length?attempts.map(h=>`<div class="icard ${h.win?'hw':'hl'}" style="cursor:default">${art(h.t)}<div class="inf"><div class="nm">${title(h.t)}</div><div class="ch">${h.win?'успех':'неудача'} · ${fmtPct(h.c)}</div></div></div>`).join(''):'<div class="muted">Здесь появятся твои демо-попытки.</div>'}
+function selectItem(type,id){if(spinning)return;$('dial').classList.remove('win','lose');if(type==='source'){srcId=id;fixTarget()}else tgtId=id;renderItems()}
+function setChance(value){if(spinning)return;$('dial').classList.remove('win','lose');preset=value;renderItems()}
+function sliderChance(v){if(spinning)return;$('dial').classList.remove('win','lose');preset=Number(v);renderItems()}
+function setFilter(f,button){filter=f;document.querySelectorAll('.fchip').forEach(b=>b.classList.toggle('on',b===button));renderItems()}
+function setSort(button){sortDir*=-1;button.textContent=sortDir>0?'Цена ↑':'Цена ↓';renderItems()}
+function updateSelectedItems(){
+const s=byId(srcId),t=byId(tgtId),ok=t.value>s.value,auto=ok?chanceOf(s,t):0,c=ok?curChance(s,t):0;
+$('chanceNumber').textContent=ok?fmtPct(c):'—';$('chanceArc').style.strokeDasharray=`${c/100*CIRC} ${CIRC}`;
+document.querySelectorAll('.pb').forEach(b=>b.classList.toggle('on',b.dataset.p==='auto'?preset==null:Number(b.dataset.p)===preset));
+const sl=$('chanceSlider');if(document.activeElement!==sl)sl.value=Math.round(c)||5;sl.style.setProperty('--pct',(sl.value-1)/94*100+'%');$('sliderVal').textContent=fmtPct(c);
+$('sourceSlot').innerHTML=slot('Твой предмет',s);$('targetSlot').innerHTML=slot('Цель',t,ok?`<div class="gain">+${fmt(t.value-s.value)}</div>`:'');
+$('upgradeButton').disabled=spinning||!ok;
+if(!spinning)hint(!ok?'Выбери цель дороже исходного предмета.':preset!=null?`Шанс ${fmtPct(c)} выбран тобой. По стоимости предметов было бы ${fmtPct(auto)}.`:'Авто: шанс рассчитан по стоимости предметов.');
+}
+let ac=null,soundOn=true;
+try{soundOn=localStorage.getItem('grader_sound')!=='0'}catch(e){}
+function audio(){if(!soundOn)return null;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();return ac}catch(e){return null}}
+function tone(f,dur,type,vol,when,f2){const a=audio();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime+(when||0);o.type=type||'sine';o.frequency.setValueAtTime(f,t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t+dur);g.gain.setValueAtTime(vol||.12,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(a.destination);o.start(t);o.stop(t+dur+.03)}
+const sndStart=()=>tone(280,.28,'sine',.12,0,900);
+const sndTick=()=>tone(1000+Math.random()*70,.03,'square',.045);
+const sndWin=()=>{[523,659,784,1047].forEach((f,i)=>tone(f,.4,'triangle',.18,i*.11));tone(1319,.7,'sine',.12,.45)};
+const sndLose=()=>{tone(260,.55,'sawtooth',.11,0,110);tone(196,.7,'sawtooth',.09,.2,80)};
+function syncSound(){$('soundBtn').textContent=soundOn?'🔊 Звук':'🔇 Звук'}
+function toggleSound(){soundOn=!soundOn;try{localStorage.setItem('grader_sound',soundOn?'1':'0')}catch(e){}syncSound();if(soundOn)tone(880,.12,'triangle',.12)}
+
+function runUpgrade(){
+if(spinning)return;const s=byId(srcId),t=byId(tgtId);if(t.value<=s.value){hint('Выбери цель дороже исходного предмета.');return}
+spinning=true;const c=curChance(s,t),span=c*3.6,win=rnd()*100<c,m=Math.min(6,span*.15,(360-span)*.15);
+const angle=win?m+rnd()*(span-2*m):span+m+rnd()*(360-span-2*m),over=reduce?0:Math.min(3,m*.8),duration=reduce?1200:5600;
+const from=needleRot,base=from-(from%360),to=base+360*(5+Math.floor(rnd()*2))+angle;needleRot=to;
+const dial=$('dial'),needle=$('needle');dial.classList.remove('win','lose');dial.classList.add('spin');$('grader').classList.add('busy');$('upgradeButton').disabled=true;hint('Идёт демонстрационная попытка...');haptic('impact','medium');sndStart();needle.style.transition='none';
+const finish=()=>{dial.classList.remove('spin');dial.classList.add(win?'win':'lose');haptic('notify',win?'success':'error');win?sndWin():sndLose();spinning=false;$('grader').classList.remove('busy');attempts.unshift({t,win,c});attempts=attempts.slice(0,8);renderHistory();updateSelectedItems();hint(win?'Демо: попытка успешна. Ничего не выдано.':'Демо: попытка неудачна. Ничего не списано.');setTimeout(()=>showResult(win,s,t,c),700)};
+const settle=()=>{const start=performance.now();const frame=now=>{const x=Math.min(1,(now-start)/450),e=x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;needle.style.transform=`rotate(${to+over*(1-e)}deg)`;if(x<1)requestAnimationFrame(frame);else finish()};requestAnimationFrame(frame)};
+const step=12,start=performance.now();let lastTick=Math.floor(from/step),lastT=0;
+const frame=now=>{const x=Math.min(1,(now-start)/duration),a=from+(to+over-from)*(1-Math.pow(1-x,4));needle.style.transform=`rotate(${a}deg)`;const k=Math.floor(a/step);if(k!==lastTick){lastTick=k;const gap=now-lastT;if(gap>38){lastT=now;sndTick();if(gap>110)haptic('impact','light')}}if(x<1)requestAnimationFrame(frame);else settle()};
+requestAnimationFrame(frame);
+}
+function showResult(win,s,t,c){$('resultModal').innerHTML=`<div class="rbox ${win?'win':'lose'}"><h3>${win?'АПГРЕЙД УДАЛСЯ':'НЕ ПОВЕЗЛО'}</h3>${art(t)}<div class="nm" style="font-size:16px">${title(t)}</div><div class="pr" style="justify-content:center">${fmt(t.value)} вирт</div><p class="muted">${win?'Цель достигнута.':'Цель не выпала.'} Шанс был ${fmtPct(c)}. Это демо: предметы в игре не списаны и не выданы.</p><div class="rbtns"><button class="alt" onclick="closeResult()">Закрыть</button><button onclick="closeResult();runUpgrade()">Ещё раз</button></div></div>`;$('resultModal').classList.add('show')}
+function closeResult(){$('resultModal').classList.remove('show')}
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeResult()});
+ async function sendSupport(){
+const message=$('supportMessage').value.trim(),result=$('supportResult');
+if(!message){result.textContent='Напиши сообщение.';return}
+if(!tg?.initData){result.textContent='Открой приложение через Telegram-бота.';return}
+result.textContent='Отправляем...';
+try{
+const response=await fetch('/api/support',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({initData:tg.initData,message})});
+const data=await response.json();if(!response.ok)throw new Error(data.error||'Ошибка');
+result.textContent='Сообщение отправлено!';$('supportMessage').value='';
+}catch(e){result.textContent='Не удалось отправить. Попробуй позже.'}
+}
+
+renderItems();renderHistory();syncSound();
+</script>
+</body>
+</html>
