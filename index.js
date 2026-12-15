@@ -129,6 +129,7 @@ app.post('/api/catalog', async (req, res) => {
       .order('price', { ascending: true });
 
     if (error) throw error;
+
     res.json({ items: data || [] });
   } catch (e) {
     sendError(res, e, 'Не удалось загрузить каталог');
@@ -149,15 +150,17 @@ app.post('/api/roulette/low/prizes', async (req, res) => {
 
     if (error) throw error;
 
-    const total = (data || []).reduce(
-      (sum, item) => sum + Number(item.roulette_chance || 0), 0
+    const prizes = data || [];
+    const total = prizes.reduce(
+      (sum, item) => sum + Number(item.roulette_chance || 0),
+      0
     );
 
-    if (total !== 100) {
+    if (prizes.length !== 7 || Math.abs(total - 100) > 0.01) {
       throw new Error('Шансы рулетки настроены неправильно');
     }
 
-    res.json({ items: data || [] });
+    res.json({ items: prizes });
   } catch (e) {
     sendError(res, e, 'Не удалось загрузить призы рулетки');
   }
@@ -177,6 +180,7 @@ app.post('/api/create-item-order', async (req, res) => {
     });
 
     if (error) throw error;
+
     res.json(data || { ok: true });
   } catch (e) {
     sendError(res, e, 'Не удалось купить машину');
@@ -218,6 +222,7 @@ app.post('/api/inventory', async (req, res) => {
       .order('created_at', { ascending: false });
 
     if (error) throw error;
+
     res.json({ items: data || [] });
   } catch (e) {
     sendError(res, e, 'Не удалось загрузить инвентарь');
@@ -240,7 +245,9 @@ app.post('/api/sell-item', async (req, res) => {
     });
 
     if (error) throw error;
-    if (data?.ok === false) throw new Error(data.error || 'Продажа не выполнена');
+    if (data?.ok === false) {
+      throw new Error(data.error || 'Продажа не выполнена');
+    }
 
     res.json(data || { ok: true });
   } catch (e) {
@@ -248,8 +255,7 @@ app.post('/api/sell-item', async (req, res) => {
   }
 });
 
-// Старый апгрейд отключён: машины теперь продаются,
-// а рулетка работает через отдельный endpoint.
+// Старый апгрейд отключён
 app.post('/api/upgrade', async (req, res) => {
   try {
     getUser(req);
@@ -267,7 +273,8 @@ app.post('/api/admin/data', async (req, res) => {
 
     const [items, orders, withdrawals, inventory] = await Promise.all([
       db.from('item_catalog').select('*').order('name'),
-      db.from('orders').select('*').order('id', { ascending: false }).limit(100),
+      db.from('orders').select('*')
+        .order('id', { ascending: false }).limit(100),
       db.from('withdrawal_requests').select('*')
         .order('created_at', { ascending: false }).limit(100),
       db.from('inventory')
@@ -291,7 +298,7 @@ app.post('/api/admin/data', async (req, res) => {
   }
 });
 
-// Сохранение машины. Не перезаписываем sell_price и шансы рулетки.
+// Сохранение машины без перезаписи цены продажи и шансов
 app.post('/api/admin/save-item', async (req, res) => {
   try {
     const user = getUser(req);
@@ -302,7 +309,9 @@ app.post('/api/admin/save-item', async (req, res) => {
     const imageUrl = String(req.body.image_url || '').trim();
     const price = Number(req.body.price);
 
-    if (!id || !name) throw new Error('Заполни ID и название');
+    if (!id || !name) {
+      throw new Error('Заполни ID и название');
+    }
 
     if (!Number.isSafeInteger(price) || price <= 0) {
       throw new Error('Цена должна быть положительным целым числом');
@@ -318,12 +327,11 @@ app.post('/api/admin/save-item', async (req, res) => {
         id,
         name,
         image_url: imageUrl || null,
-        price,
-        stars_price: 1,
-        upgrade_chance: 0
+        price
       });
 
     if (error) throw error;
+
     res.json({ ok: true });
   } catch (e) {
     sendError(res, e, 'Не удалось сохранить машину');
@@ -351,6 +359,7 @@ app.post('/api/admin/grant-item', async (req, res) => {
     });
 
     if (error) throw error;
+
     res.json({ ok: true });
   } catch (e) {
     sendError(res, e, 'Не удалось выдать машину');
@@ -407,6 +416,7 @@ app.post('/api/withdrawals', async (req, res) => {
       .order('created_at', { ascending: false });
 
     if (error) throw error;
+
     res.json({ withdrawals: data || [] });
   } catch (e) {
     sendError(res, e, 'Не удалось загрузить заявки');
@@ -600,6 +610,13 @@ app.post('/api/roulette/low/spin', async (req, res) => {
     });
 
     if (error) throw error;
+
+    if (data?.ok === false) {
+      return res.status(400).json({
+        error: data.error || 'Не удалось запустить рулетку'
+      });
+    }
+
     res.json(data);
   } catch (e) {
     sendError(res, e, 'Не удалось запустить рулетку');
