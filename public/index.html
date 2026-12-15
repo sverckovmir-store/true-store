@@ -7,194 +7,53 @@
 <title>BLACKGRADER</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <style>
-:root {
-  --bg:#090909;
-  --panel:#151515;
-  --panel2:#1d1d1d;
-  --gold:#f2c14e;
-  --text:#f5f5f5;
-  --muted:#929292;
-  --red:#e34c4c;
-  --green:#42c982;
-}
+:root{--bg:#090909;--panel:#151515;--gold:#f2c14e;--text:#f5f5f5;--muted:#929292;--red:#e34c4c;--green:#42c982}
 *{box-sizing:border-box}
-body{
-  margin:0;
-  background:var(--bg);
-  color:var(--text);
-  font-family:Arial,sans-serif;
-  padding:15px;
-}
-header{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  margin-bottom:18px;
-}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;padding:15px}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .logo{font-size:21px;font-weight:900;letter-spacing:1px}
 .logo span{color:var(--gold)}
-.balance{
-  background:var(--panel);
-  border:1px solid #333;
-  border-radius:12px;
-  padding:10px 12px;
-  font-size:13px;
-}
+.balance{background:var(--panel);border:1px solid #333;border-radius:12px;padding:10px 12px;font-size:13px}
 .balance strong{color:var(--gold)}
-.tabs{
-  display:flex;
-  gap:7px;
-  overflow-x:auto;
-  padding-bottom:12px;
-  margin-bottom:12px;
-}
-.tab{
-  border:1px solid #333;
-  background:var(--panel);
-  color:#aaa;
-  border-radius:10px;
-  padding:11px 13px;
-  white-space:nowrap;
-  font-weight:bold;
-}
-.tab.active{
-  color:#111;
-  background:var(--gold);
-  border-color:var(--gold);
-}
-.page{display:none}
-.page.active{display:block}
-.card{
-  background:var(--panel);
-  border:1px solid #292929;
-  border-radius:15px;
-  padding:15px;
-  margin-bottom:12px;
-}
-h2{font-size:19px;margin:5px 0 15px}
-h3{font-size:16px;margin:5px 0 12px}
-.muted{color:var(--muted);font-size:12px}
-.gold{color:var(--gold)}
-button{
-  cursor:pointer;
-  font-weight:bold;
-  border:0;
-  border-radius:10px;
-  padding:12px;
-}
+.tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:12px;margin-bottom:12px}
+.tab{border:1px solid #333;background:var(--panel);color:#aaa;border-radius:10px;padding:11px 13px;white-space:nowrap;font-weight:bold}
+.tab.active{color:#111;background:var(--gold);border-color:var(--gold)}
+.page{display:none}.page.active{display:block}
+.card{background:var(--panel);border:1px solid #292929;border-radius:15px;padding:15px;margin-bottom:12px}
+h2{font-size:19px;margin:5px 0 15px}h3{font-size:16px;margin:5px 0 12px}
+.muted{color:var(--muted);font-size:12px}.gold{color:var(--gold)}
+button{cursor:pointer;font-weight:bold;border:0;border-radius:10px;padding:12px}
 button:disabled{opacity:.45;cursor:not-allowed}
-.go{
-  width:100%;
-  color:#111;
-  background:var(--gold);
-  font-size:16px;
-  padding:15px;
-  margin-top:10px;
-}
-.secondary{
-  background:#292929;
-  color:white;
-  width:100%;
-  margin-top:8px;
-}
-.danger{background:#542222;color:#ffaaaa}
-input,select{
-  width:100%;
-  padding:13px;
-  border:1px solid #383838;
-  background:#101010;
-  color:white;
-  border-radius:10px;
-  margin:6px 0 12px;
-  font-size:14px;
-}
+.go{width:100%;color:#111;background:var(--gold);font-size:16px;padding:15px;margin-top:10px}
+.secondary{background:#292929;color:white;width:100%;margin-top:8px}
+input,select{width:100%;padding:13px;border:1px solid #383838;background:#101010;color:white;border-radius:10px;margin:6px 0 12px;font-size:14px}
 label{font-size:12px;color:#aaa}
-.item{
-  display:flex;
-  align-items:center;
-  gap:12px;
-  padding:11px;
-  background:#202020;
-  border-radius:12px;
-  margin:8px 0;
-}
-.item img{
-  width:58px;height:58px;
-  object-fit:cover;
-  border-radius:9px;
-  background:#333;
-}
-.item-info{flex:1;min-width:0}
-.item-info strong{display:block;margin-bottom:5px}
+.item{display:flex;align-items:center;gap:12px;padding:11px;background:#202020;border-radius:12px;margin:8px 0}
+.item img{width:58px;height:58px;object-fit:cover;border-radius:9px;background:#333}
+.item-info{flex:1;min-width:0}.item-info strong{display:block;margin-bottom:5px}
 .item-actions{display:flex;flex-direction:column;gap:6px}
-.small{
-  padding:8px 10px;
-  font-size:12px;
-  background:#333;
-  color:white;
-}
+.small{padding:8px 10px;font-size:12px;background:#333;color:white}
 .small.goldbtn{background:var(--gold);color:#111}
-.grid{
-  display:grid;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  gap:9px;
-}
-.product{
-  background:#202020;
-  border:1px solid #333;
-  border-radius:12px;
-  padding:10px;
-  min-width:0;
-}
-.product img{
-  width:100%;
-  height:105px;
-  object-fit:cover;
-  border-radius:8px;
-  background:#333;
-}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.product{background:#202020;border:1px solid #333;border-radius:12px;padding:10px;min-width:0}
+.product img{width:100%;height:105px;object-fit:cover;border-radius:8px;background:#333}
 .product strong{display:block;margin:8px 0 4px}
 .product button{width:100%;margin-top:8px;background:var(--gold);color:#111}
-.notice{
-  padding:12px;
-  background:#202020;
-  border-radius:10px;
-  font-size:13px;
-  margin:10px 0;
-}
-.result{
-  text-align:center;
-  font-size:17px;
-  font-weight:bold;
-  padding:15px;
-}
-.success{color:var(--green)}
-.fail{color:var(--red)}
+.notice{padding:12px;background:#202020;border-radius:10px;font-size:13px;margin:10px 0}
+.result{text-align:center;font-size:17px;font-weight:bold;padding:15px}
+.success{color:var(--green)}.fail{color:var(--red)}
 .hidden{display:none!important}
 hr{border:0;border-top:1px solid #333;margin:15px 0}
-#message{
-  position:fixed;
-  left:12px;right:12px;bottom:15px;
-  background:#292929;
-  padding:13px;
-  border-radius:12px;
-  text-align:center;
-  display:none;
-  z-index:20;
-  box-shadow:0 4px 20px #000;
-}
-.admin-tag{
-  color:var(--gold);
-  font-size:11px;
-  font-weight:bold;
-}
+#message{position:fixed;left:12px;right:12px;bottom:15px;background:#292929;padding:13px;border-radius:12px;text-align:center;display:none;z-index:20;box-shadow:0 4px 20px #000}
+.admin-tag{color:var(--gold);font-size:11px;font-weight:bold}
+.vip{color:var(--gold);font-weight:bold}
 </style>
 </head>
 <body>
 
 <header>
   <div class="logo">BLACK<span>GRADER</span></div>
-  <div class="balance">ИНВЕНТАРЬ: <strong id="inventoryCount">0</strong></div>
+  <div class="balance">БАЛАНС: <strong id="balanceValue">—</strong></div>
 </header>
 
 <nav class="tabs">
@@ -205,146 +64,99 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
   <button class="tab hidden" id="adminTab" data-page="admin">АДМИН</button>
 </nav>
 
-<!-- АПГРЕЙД -->
 <section class="page active" id="upgrade">
   <h2>Апгрейд предмета</h2>
-
   <div class="card">
     <label>ИСХОДНЫЙ ПРЕДМЕТ</label>
-    <select id="sourceItem">
-      <option value="">Сначала выбери предмет из инвентаря</option>
-    </select>
-
+    <select id="sourceItem"><option value="">Выбери предмет из инвентаря</option></select>
     <label>ЦЕЛЕВОЙ ПРЕДМЕТ</label>
-    <select id="targetItem">
-      <option value="">Выбери предмет, который хочешь получить</option>
-    </select>
-
+    <select id="targetItem"><option value="">Выбери предмет, который хочешь получить</option></select>
     <div class="card" style="text-align:center;margin:10px 0 0">
       <div class="muted">ШАНС УСПЕХА</div>
       <strong id="sliderVal" style="font-size:30px;color:#f2c14e">—</strong>
       <div class="muted">Шанс устанавливается администратором</div>
     </div>
-
     <button class="go" id="upgradeButton">АПГРЕЙД</button>
     <div id="upgradeResult" class="result"></div>
   </div>
-  <div class="notice">
-    При неудаче исходный предмет сгорает. При успехе новый предмет появится в инвентаре.
-  </div>
+  <div class="notice">При неудаче исходный предмет сгорает. При успехе новый предмет появится в инвентаре. Администратор не теряет исходный предмет.</div>
 </section>
 
-<!-- МАГАЗИН -->
 <section class="page" id="shop">
   <h2>Магазин предметов</h2>
-  <div class="muted" style="margin-bottom:12px">Покупка предметов за Telegram Stars</div>
+  <div class="muted" style="margin-bottom:12px">Покупка за Telegram Stars. Для администратора предметы бесплатны.</div>
   <div id="catalog" class="grid"></div>
-
   <hr>
   <h2>Покупка виртов</h2>
   <div class="card">
     <label>ПАКЕТ</label>
     <select id="currencyAmount"></select>
-
     <label>Игровой ник</label>
     <input id="buyNickname" placeholder="Твой игровой ник">
-
     <label>Игровой банковский счёт</label>
     <input id="buyBank" placeholder="Номер игрового счёта">
-
     <button class="go" id="buyCurrency">КУПИТЬ ЗА STARS</button>
     <div class="muted">Оплата проводится через Telegram Stars.</div>
   </div>
 </section>
 
-<!-- ИНВЕНТАРЬ -->
 <section class="page" id="inventory">
   <h2>Мой инвентарь</h2>
   <div id="inventoryList"></div>
 </section>
 
-<!-- ВЫВОД -->
 <section class="page" id="withdraw">
   <h2>Вывод виртов</h2>
   <div class="card">
     <label>Сумма вывода</label>
     <input id="withdrawAmount" type="number" min="1" placeholder="Например, 100000">
-
     <label>Игровой ник</label>
     <input id="withdrawNickname" placeholder="Твой игровой ник">
-
     <label>Игровой банковский счёт</label>
     <input id="withdrawBank" placeholder="Номер игрового счёта">
-
     <label>Сервер</label>
     <input id="withdrawServer" placeholder="Название или номер сервера">
-
     <button class="go" id="withdrawButton">ОТПРАВИТЬ ЗАЯВКУ</button>
   </div>
   <h3>Мои заявки</h3>
   <div id="withdrawalList"></div>
 </section>
 
-<!-- АДМИН -->
 <section class="page" id="admin">
   <h2>Админ-панель <span class="admin-tag">ADMIN</span></h2>
-
+  <div class="card">
+    <h3>Твой VIP-баланс</h3>
+    <div class="vip" style="font-size:30px">∞ ВИРТОВ</div>
+    <div class="muted">Бесконечный игровой баланс администратора.</div>
+  </div>
   <div class="card">
     <h3>Добавить или изменить предмет</h3>
     <label>ID предмета (уникальный)</label>
     <input id="adminItemId" placeholder="Например: item_001">
-
     <label>Название</label>
     <input id="adminItemName" placeholder="Название предмета">
-
     <label>Ссылка на изображение (https://)</label>
     <input id="adminItemImage" placeholder="https://...">
-
     <label>Цена покупки в Stars</label>
     <input id="adminItemStars" type="number" min="1" placeholder="Например: 10">
-
     <label>Цена продажи за вирты</label>
     <input id="adminItemSell" type="number" min="0" placeholder="Например: 50000">
-
     <label>Шанс апгрейда на этот предмет (%)</label>
     <input id="adminItemChance" type="number" min="0" max="100" placeholder="Например: 35">
-
     <button class="go" id="saveItem">СОХРАНИТЬ ПРЕДМЕТ</button>
   </div>
-
   <div class="card">
     <h3>Выдать предмет игроку</h3>
     <label>Telegram ID игрока</label>
     <input id="grantTelegramId" type="number" placeholder="Telegram ID">
-
     <label>ID предмета из каталога</label>
-    <select id="grantItemId">
-      <option value="">Выбери предмет</option>
-    </select>
-
+    <select id="grantItemId"><option value="">Выбери предмет</option></select>
     <button class="go" id="grantItem">ВЫДАТЬ ПРЕДМЕТ</button>
   </div>
-
-  <div class="card">
-    <h3>Предметы каталога</h3>
-    <div id="adminCatalog"></div>
-  </div>
-
-  <div class="card">
-    <h3>Последние заказы</h3>
-    <div id="adminOrders"></div>
-  </div>
-
-  <div class="card">
-    <h3>Заявки на вывод</h3>
-    <div id="adminWithdrawals"></div>
-  </div>
-
-  <div class="card">
-    <h3>Последние предметы игроков</h3>
-    <div id="adminInventory"></div>
-  </div>
-
+  <div class="card"><h3>Предметы каталога</h3><div id="adminCatalog"></div></div>
+  <div class="card"><h3>Последние заказы</h3><div id="adminOrders"></div></div>
+  <div class="card"><h3>Заявки на вывод</h3><div id="adminWithdrawals"></div></div>
+  <div class="card"><h3>Последние предметы игроков</h3><div id="adminInventory"></div></div>
   <button class="secondary" id="refreshAdmin">ОБНОВИТЬ ДАННЫЕ</button>
 </section>
 
@@ -352,10 +164,7 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
 
 <script>
 const tg = window.Telegram?.WebApp;
-if (tg) {
-  tg.ready();
-  tg.expand();
-}
+if (tg) { tg.ready(); tg.expand(); }
 
 const initData = tg?.initData || '';
 const telegramUser = tg?.initDataUnsafe?.user || {};
@@ -365,46 +174,32 @@ let catalog = [];
 let inventory = [];
 let withdrawals = [];
 
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
 
 function showMessage(text) {
   const box = $('message');
   box.textContent = text;
   box.style.display = 'block';
   clearTimeout(window.messageTimer);
-  window.messageTimer = setTimeout(() => {
-    box.style.display = 'none';
-  }, 3500);
+  window.messageTimer = setTimeout(() => box.style.display = 'none', 3500);
 }
 
 async function api(url, body = {}) {
   const response = await fetch(url, {
-    method: 'POST',
-    headers: {'Content-Type':'application/json'},
-    body: JSON.stringify({...body, initData})
+    method:'POST',
+    headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({...body, initData})
   });
-
   let data;
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error('Сервер вернул неправильный ответ');
-  }
-
-  if (!response.ok || data.error) {
-    throw new Error(data.error || 'Ошибка сервера');
-  }
-
+  try { data = await response.json(); }
+  catch { throw new Error('Сервер вернул неправильный ответ'); }
+  if (!response.ok || data.error) throw new Error(data.error || 'Ошибка сервера');
   return data;
 }
 
 function safeText(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
-    '&':'&amp;',
-    '<':'&lt;',
-    '>':'&gt;',
-    '"':'&quot;',
-    "'":'&#39;'
+    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
   })[char]);
 }
 
@@ -413,18 +208,11 @@ function money(value) {
 }
 
 function switchPage(page) {
-  document.querySelectorAll('.page').forEach(el => {
-    el.classList.toggle('active', el.id === page);
-  });
-  document.querySelectorAll('.tab').forEach(el => {
-    el.classList.toggle('active', el.dataset.page === page);
-  });
+  document.querySelectorAll('.page').forEach(el => el.classList.toggle('active', el.id === page));
+  document.querySelectorAll('.tab').forEach(el => el.classList.toggle('active', el.dataset.page === page));
 
   if (page === 'inventory') loadInventory();
-  if (page === 'upgrade') {
-    loadInventory();
-    loadCatalog();
-  }
+  if (page === 'upgrade') { loadInventory(); loadCatalog(); }
   if (page === 'shop') loadCatalog();
   if (page === 'withdraw') loadWithdrawals();
   if (page === 'admin' && isAdmin) loadAdmin();
@@ -434,13 +222,19 @@ document.querySelectorAll('.tab').forEach(button => {
   button.addEventListener('click', () => switchPage(button.dataset.page));
 });
 
-if (isAdmin) $('adminTab').classList.remove('hidden');
+if (isAdmin) {
+  $('adminTab').classList.remove('hidden');
+  $('balanceValue').textContent = '∞';
+  $('balanceValue').classList.add('vip');
+} else {
+  $('balanceValue').textContent = '—';
+}
 
 function normalizeInventory(rows) {
   return (rows || []).map(row => ({
-    id: row.id,
-    item_id: row.item_id,
-    created_at: row.created_at,
+    id:row.id,
+    item_id:row.item_id,
+    created_at:row.created_at,
     ...(row.item_catalog || {})
   }));
 }
@@ -452,28 +246,22 @@ async function loadCatalog() {
     renderCatalog();
     renderTargetOptions();
     renderGrantOptions();
-  } catch (e) {
-    showMessage(e.message);
-  }
+  } catch(e) { showMessage(e.message); }
 }
 
 function renderCatalog() {
   const root = $('catalog');
-
   if (!catalog.length) {
     root.innerHTML = '<div class="notice">В магазине пока нет предметов.</div>';
     return;
   }
-
   root.innerHTML = catalog.map(item => `
     <div class="product">
-      ${item.image_url
-        ? `<img src="${safeText(item.image_url)}" alt="">`
-        : '<div style="height:105px;background:#333;border-radius:8px"></div>'}
+      ${item.image_url ? `<img src="${safeText(item.image_url)}" alt="">` : '<div style="height:105px;background:#333;border-radius:8px"></div>'}
       <strong>${safeText(item.name)}</strong>
-      <div class="muted">Цена: ${money(item.stars_price)} ⭐</div>
+      <div class="muted">${isAdmin ? 'БЕСПЛАТНО ДЛЯ АДМИНА' : `Цена: ${money(item.stars_price)} ⭐`}</div>
       <div class="muted">Шанс улучшения: ${Number(item.upgrade_chance)}%</div>
-      <button onclick="buyItem('${safeText(item.id)}')">КУПИТЬ</button>
+      <button onclick="buyItem('${safeText(item.id)}')">${isAdmin ? 'ЗАБРАТЬ БЕСПЛАТНО' : 'КУПИТЬ'}</button>
     </div>
   `).join('');
 }
@@ -481,63 +269,48 @@ function renderCatalog() {
 function renderTargetOptions() {
   const select = $('targetItem');
   const current = select.value;
-
   select.innerHTML = '<option value="">Выбери целевой предмет</option>' +
-    catalog.map(item =>
-      `<option value="${safeText(item.id)}">${safeText(item.name)} — ${Number(item.upgrade_chance)}%</option>`
-    ).join('');
-
+    catalog.map(item => `<option value="${safeText(item.id)}">${safeText(item.name)} — ${Number(item.upgrade_chance)}%</option>`).join('');
   if (catalog.some(item => item.id === current)) select.value = current;
   updateChance();
 }
 
 function renderGrantOptions() {
-  $('grantItemId').innerHTML =
-    '<option value="">Выбери предмет</option>' +
-    catalog.map(item =>
-      `<option value="${safeText(item.id)}">${safeText(item.name)} (${safeText(item.id)})</option>`
-    ).join('');
+  $('grantItemId').innerHTML = '<option value="">Выбери предмет</option>' +
+    catalog.map(item => `<option value="${safeText(item.id)}">${safeText(item.name)} (${safeText(item.id)})</option>`).join('');
 }
 
 function updateChance() {
   const target = catalog.find(item => item.id === $('targetItem').value);
   $('sliderVal').textContent = target ? `${Number(target.upgrade_chance)}%` : '—';
 }
-
 $('targetItem').addEventListener('change', updateChance);
 
 async function loadInventory() {
   try {
     const data = await api('/api/inventory');
     inventory = normalizeInventory(data.items || []);
-    $('inventoryCount').textContent = inventory.length;
+    $('balanceValue').textContent = isAdmin ? '∞' : '—';
+    $('inventoryCount') && ($('inventoryCount').textContent = inventory.length);
     renderInventory();
     renderSourceOptions();
-  } catch (e) {
-    showMessage(e.message);
-  }
+  } catch(e) { showMessage(e.message); }
 }
 
 function renderInventory() {
   const root = $('inventoryList');
-
   if (!inventory.length) {
     root.innerHTML = '<div class="notice">Инвентарь пуст. Купи предмет в магазине.</div>';
     return;
   }
-
   root.innerHTML = inventory.map(item => `
     <div class="item">
-      ${item.image_url
-        ? `<img src="${safeText(item.image_url)}" alt="">`
-        : '<div style="width:58px;height:58px;background:#333;border-radius:9px"></div>'}
+      ${item.image_url ? `<img src="${safeText(item.image_url)}" alt="">` : '<div style="width:58px;height:58px;background:#333;border-radius:9px"></div>'}
       <div class="item-info">
         <strong>${safeText(item.name || item.item_id)}</strong>
         <div class="muted">Продажа: ${money(item.sell_price)} вирт.</div>
       </div>
-      <div class="item-actions">
-        <button class="small" onclick="sellItem('${safeText(item.id)}')">ПРОДАТЬ</button>
-      </div>
+      <div class="item-actions"><button class="small" onclick="sellItem('${safeText(item.id)}')">ПРОДАТЬ</button></div>
     </div>
   `).join('');
 }
@@ -545,42 +318,39 @@ function renderInventory() {
 function renderSourceOptions() {
   const select = $('sourceItem');
   const current = select.value;
-
   select.innerHTML = '<option value="">Выбери предмет из инвентаря</option>' +
-    inventory.map(item =>
-      `<option value="${safeText(item.id)}">${safeText(item.name || item.item_id)}</option>`
-    ).join('');
-
+    inventory.map(item => `<option value="${safeText(item.id)}">${safeText(item.name || item.item_id)}</option>`).join('');
   if (inventory.some(item => item.id === current)) select.value = current;
 }
 
 async function buyItem(itemId) {
   try {
     if (!tg) throw new Error('Открой приложение через Telegram');
-    await api('/api/create-item-order', {itemId});
+    const data = await api('/api/create-item-order', {itemId});
+    if (data.admin_free) {
+      showMessage('👑 Предмет добавлен бесплатно!');
+      await loadInventory();
+      return;
+    }
     showMessage('Счёт отправлен в Telegram. Оплати его там.');
-  } catch (e) {
-    showMessage(e.message);
-  }
+  } catch(e) { showMessage(e.message); }
 }
+window.buyItem = buyItem;
 
 async function sellItem(inventoryId) {
   if (!confirm('Продать этот предмет?')) return;
-
   try {
     await api('/api/sell-item', {inventoryId});
     showMessage('Предмет продан!');
     await loadInventory();
-  } catch (e) {
-    showMessage(e.message);
-  }
+  } catch(e) { showMessage(e.message); }
 }
+window.sellItem = sellItem;
 
 $('upgradeButton').addEventListener('click', async () => {
   const inventoryId = $('sourceItem').value;
   const targetItemId = $('targetItem').value;
   const result = $('upgradeResult');
-
   result.textContent = '';
   result.className = 'result';
 
@@ -588,19 +358,13 @@ $('upgradeButton').addEventListener('click', async () => {
   if (!targetItemId) return showMessage('Выбери целевой предмет');
 
   const source = inventory.find(item => item.id === inventoryId);
-  if (source && source.item_id === targetItemId) {
-    return showMessage('Нельзя улучшить предмет в самого себя');
-  }
+  if (source && source.item_id === targetItemId) return showMessage('Нельзя улучшить предмет в самого себя');
 
   $('upgradeButton').disabled = true;
   $('upgradeButton').textContent = 'КРУТИМ...';
 
   try {
-    const data = await api('/api/upgrade', {
-      inventoryId,
-      targetItemId
-    });
-
+    const data = await api('/api/upgrade', {inventoryId,targetItemId});
     if (data.won) {
       result.textContent = `🎉 УСПЕХ! Получен предмет: ${data.target_name}`;
       result.classList.add('success');
@@ -608,10 +372,9 @@ $('upgradeButton').addEventListener('click', async () => {
       result.textContent = `Неудача. Предмет ${data.source_name} сгорел.`;
       result.classList.add('fail');
     }
-
     await loadInventory();
     await loadCatalog();
-  } catch (e) {
+  } catch(e) {
     result.textContent = e.message;
     result.classList.add('fail');
   } finally {
@@ -622,10 +385,9 @@ $('upgradeButton').addEventListener('click', async () => {
 
 function setupCurrencyPackages() {
   const values = [
-    ...Array.from({length:10}, (_,i) => (i+1)*100000),
-    ...Array.from({length:9}, (_,i) => (i+2)*1000000)
+    ...Array.from({length:10},(_,i)=>(i+1)*100000),
+    ...Array.from({length:9},(_,i)=>(i+2)*1000000)
   ];
-
   $('currencyAmount').innerHTML = values.map(value => {
     const stars = Math.ceil(value * 33 / 1000000);
     return `<option value="${value}">${money(value)} виртов — ${stars} ⭐</option>`;
@@ -635,25 +397,13 @@ function setupCurrencyPackages() {
 $('buyCurrency').addEventListener('click', async () => {
   try {
     if (!tg) throw new Error('Открой приложение через Telegram');
-
     const amount = Number($('currencyAmount').value);
     const gameNickname = $('buyNickname').value.trim();
     const gameBankAccount = $('buyBank').value.trim();
-
-    if (!gameNickname || !gameBankAccount) {
-      throw new Error('Заполни игровой ник и игровой банковский счёт');
-    }
-
-    await api('/api/create-order', {
-      amount,
-      gameNickname,
-      gameBankAccount
-    });
-
+    if (!gameNickname || !gameBankAccount) throw new Error('Заполни игровой ник и игровой банковский счёт');
+    await api('/api/create-order',{amount,gameNickname,gameBankAccount});
     showMessage('Счёт отправлен в Telegram. Оплати его там.');
-  } catch (e) {
-    showMessage(e.message);
-  }
+  } catch(e) { showMessage(e.message); }
 });
 
 async function loadWithdrawals() {
@@ -661,19 +411,15 @@ async function loadWithdrawals() {
     const data = await api('/api/withdrawals');
     withdrawals = data.withdrawals || [];
     renderWithdrawals();
-  } catch (e) {
-    showMessage(e.message);
-  }
+  } catch(e) { showMessage(e.message); }
 }
 
 function renderWithdrawals() {
   const root = $('withdrawalList');
-
   if (!withdrawals.length) {
     root.innerHTML = '<div class="notice">Заявок пока нет.</div>';
     return;
   }
-
   root.innerHTML = withdrawals.map(item => `
     <div class="card">
       <strong>${money(item.amount)} виртов</strong>
@@ -689,32 +435,20 @@ $('withdrawButton').addEventListener('click', async () => {
     const gameNickname = $('withdrawNickname').value.trim();
     const gameBankAccount = $('withdrawBank').value.trim();
     const gameServer = $('withdrawServer').value.trim();
-
     if (!amount || amount <= 0) throw new Error('Укажи сумму');
-    if (!gameNickname || !gameBankAccount || !gameServer) {
-      throw new Error('Заполни все поля');
-    }
-
-    await api('/api/create-withdrawal', {
-      amount,
-      gameNickname,
-      gameBankAccount,
-      gameServer
-    });
-
+    if (!gameNickname || !gameBankAccount || !gameServer) throw new Error('Заполни все поля');
+    await api('/api/create-withdrawal',{amount,gameNickname,gameBankAccount,gameServer});
     showMessage('Заявка отправлена администратору!');
     $('withdrawAmount').value = '';
     await loadWithdrawals();
-  } catch (e) {
-    showMessage(e.message);
-  }
+  } catch(e) { showMessage(e.message); }
 });
 
 /* АДМИН-ПАНЕЛЬ */
 async function loadAdmin() {
   if (!isAdmin) return;
-
   try {
+    await api('/api/admin/infinite-balance');
     const data = await api('/api/admin/data');
 
     $('adminCatalog').innerHTML = (data.items || []).map(item => `
@@ -729,48 +463,38 @@ async function loadAdmin() {
     `).join('') || '<div class="muted">Предметов нет</div>';
 
     $('adminOrders').innerHTML = (data.orders || []).map(order => `
-      <div class="notice">
-        Заказ #${safeText(order.id)} · ${safeText(order.order_type)} · ${safeText(order.status)}
-        <br>Игрок: ${safeText(order.telegram_user_id)}
-        <br>Сумма: ${money(order.amount)}
-      </div>
+      <div class="notice">Заказ #${safeText(order.id)} · ${safeText(order.order_type)} · ${safeText(order.status)}
+      <br>Игрок: ${safeText(order.telegram_user_id)}<br>Сумма: ${money(order.amount)}</div>
     `).join('') || '<div class="muted">Заказов нет</div>';
 
     $('adminWithdrawals').innerHTML = (data.withdrawals || []).map(item => `
-      <div class="notice">
-        ${money(item.amount)} виртов · ${safeText(item.status)}
-        <br>Игрок: ${safeText(item.telegram_id)}
-        <br>Ник: ${safeText(item.game_nickname)}
-        <br>Сервер: ${safeText(item.game_server)}
-      </div>
+      <div class="notice">${money(item.amount)} виртов · ${safeText(item.status)}
+      <br>Игрок: ${safeText(item.telegram_id)}
+      <br>Ник: ${safeText(item.game_nickname)}
+      <br>Сервер: ${safeText(item.game_server)}</div>
     `).join('') || '<div class="muted">Заявок нет</div>';
 
     $('adminInventory').innerHTML = (data.inventory || []).map(item => `
-      <div class="notice">
-        Игрок: ${safeText(item.telegram_id)}
-        <br>Предмет: ${safeText(item.item_catalog?.name || item.item_id)}
-      </div>
+      <div class="notice">Игрок: ${safeText(item.telegram_id)}
+      <br>Предмет: ${safeText(item.item_catalog?.name || item.item_id)}</div>
     `).join('') || '<div class="muted">Инвентарь пуст</div>';
 
     catalog = data.items || [];
     renderTargetOptions();
     renderGrantOptions();
-  } catch (e) {
-    showMessage(e.message);
-  }
+    $('balanceValue').textContent = '∞';
+  } catch(e) { showMessage(e.message); }
 }
 
 window.editAdminItem = function(id) {
   const item = catalog.find(x => x.id === id);
   if (!item) return;
-
   $('adminItemId').value = item.id;
   $('adminItemName').value = item.name || '';
   $('adminItemImage').value = item.image_url || '';
   $('adminItemStars').value = item.stars_price ?? 1;
   $('adminItemSell').value = item.sell_price ?? 0;
   $('adminItemChance').value = item.upgrade_chance ?? 50;
-
   showMessage('Данные предмета загружены в форму');
   window.scrollTo({top:0,behavior:'smooth'});
 };
@@ -778,52 +502,42 @@ window.editAdminItem = function(id) {
 $('saveItem').addEventListener('click', async () => {
   try {
     if (!isAdmin) throw new Error('Нет доступа');
-
     const item = {
-      id: $('adminItemId').value.trim(),
-      name: $('adminItemName').value.trim(),
-      image_url: $('adminItemImage').value.trim(),
-      stars_price: Number($('adminItemStars').value),
-      sell_price: Number($('adminItemSell').value || 0),
-      upgrade_chance: Number($('adminItemChance').value)
+      id:$('adminItemId').value.trim(),
+      name:$('adminItemName').value.trim(),
+      image_url:$('adminItemImage').value.trim(),
+      stars_price:Number($('adminItemStars').value),
+      sell_price:Number($('adminItemSell').value || 0),
+      upgrade_chance:Number($('adminItemChance').value)
     };
-
-    await api('/api/admin/save-item', item);
+    await api('/api/admin/save-item',item);
     showMessage('Предмет сохранён!');
     await loadCatalog();
     await loadAdmin();
-  } catch (e) {
-    showMessage(e.message);
-  }
+  } catch(e) { showMessage(e.message); }
 });
 
 $('grantItem').addEventListener('click', async () => {
   try {
     if (!isAdmin) throw new Error('Нет доступа');
-
     const telegramId = Number($('grantTelegramId').value);
     const itemId = $('grantItemId').value;
-
-    if (!telegramId || !itemId) {
-      throw new Error('Укажи Telegram ID и предмет');
-    }
-
-    await api('/api/admin/grant-item', {telegramId, itemId});
+    if (!telegramId || !itemId) throw new Error('Укажи Telegram ID и предмет');
+    await api('/api/admin/grant-item',{telegramId,itemId});
     showMessage('Предмет выдан игроку!');
     $('grantTelegramId').value = '';
     await loadAdmin();
-  } catch (e) {
-    showMessage(e.message);
-  }
+  } catch(e) { showMessage(e.message); }
 });
 
-$('refreshAdmin').addEventListener('click', loadAdmin);
+$('refreshAdmin').addEventListener('click',loadAdmin);
 
-/* ЗАПУСК */
 setupCurrencyPackages();
 
-if (!initData) {
-  showMessage('Открой BLACKGRADER через Telegram-бота');
+if (!initData) showMessage('Открой BLACKGRADER через Telegram-бота');
+
+if (isAdmin) {
+  api('/api/admin/infinite-balance').catch(e => showMessage(e.message));
 }
 
 loadCatalog();
