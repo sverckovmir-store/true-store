@@ -454,6 +454,50 @@ function spinWheel(won,targetId,targetName){
    if(card.classList.contains('spinning'))finish();
   },7000);
  });
+} async function startLowRoulette() {
+  const button = document.getElementById('lowRouletteButton');
+
+  if (button) button.disabled = true;
+
+  try {
+    const response = await fetch('/api/roulette/low/spin', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Telegram-Init-Data': window.Telegram?.WebApp?.initData || ''
+      },
+      body: JSON.stringify({})
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.ok) {
+      alert(result.error || 'Не удалось запустить рулетку');
+      return;
+    }
+
+    await spinWheel(
+      true,
+      result.item_id,
+      result.item_name
+    );
+
+    alert('Поздравляем! Вы выиграли: ' + result.item_name);
+
+    if (typeof loadBalance === 'function') {
+      await loadBalance();
+    }
+
+    if (typeof loadInventory === 'function') {
+      await loadInventory();
+    }
+
+  } catch (error) {
+    console.error(error);
+    alert('Ошибка соединения с сервером');
+  } finally {
+    if (button) button.disabled = false;
+  }
 }
   $('upgradeButton').addEventListener('click',async()=>{
  if(wheelBusy)return;
