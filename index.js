@@ -1,6 +1,4 @@
 
-
-
 const TelegramBot = require('node-telegram-bot-api');
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
@@ -29,20 +27,16 @@ const db = createClient(
 const ADMIN_ID = String(process.env.ADMIN_ID);
 const WEB_APP_URL = 'https://true-store.onrender.com';
 
-const PACKAGES = {
-  50000: { rub: '2,75', stars: 2 },
-  100000: { rub: '5,50', stars: 3 },
-  200000: { rub: '11', stars: 7 },
-  300000: { rub: '16,50', stars: 10 },
-  500000: { rub: '27,50', stars: 17 },
-  1000000: { rub: '55', stars: 33 }
-};
+const CURRENCY_PACKAGES = [
+  ...Array.from({ length: 10 }, (_, i) => (i + 1) * 100000),
+  ...Array.from({ length: 9 }, (_, i) => (i + 2) * 1000000)
+];
+
+function calculateStars(amount) {
+  return Math.ceil(amount * 33 / 1000000);
+}
 
 app.use(express.static(path.join(__dirname, 'public')));
-
-// --------------------------------------------------
-// TELEGRAM AUTHENTICATION
-// --------------------------------------------------
 
 function getTelegramUser(initData) {
   if (!initData) throw new Error('Нет данных Telegram');
@@ -96,23 +90,33 @@ function getUser(req) {
   return getTelegramUser(req.body?.initData);
 }
 
+function requireAdmin(user) {
+  if (String(user.id) !== ADMIN_ID) {
+    throw new Error('Нет доступа к админ-панели');
+  }
+}
+
 function sendError(res, error, message) {
   console.error(message, error?.message || error);
-  return res.status(400).json({ error: message });
+  return res.status(400).json({
+    error: error?.message || message
+  });
 }
 
 function formatNumber(value) {
   return Number(value || 0).toLocaleString('ru-RU');
 }
 
-// --------------------------------------------------
-// START BOT
-// --------------------------------------------------
+function validUuid(value) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+    String(value || '')
+  );
+}
 
 bot.onText(/\/start/, async (msg) => {
   await bot.sendMessage(
     msg.chat.id,
-    '🖤 Добро пожаловать в TRUE STORE!\n\nМагазин игровой валюты BLACK RUSSIA.',
+    '🖤 Добро пожаловать в TRUE STORE!\n\nМагазин BLACK RUSSIA.',
     { reply_markup: { remove_keyboard: true } }
   );
 
@@ -128,362 +132,276 @@ bot.onText(/\/start/, async (msg) => {
   });
 });
 
-// --------------------------------------------------
-// OLD STORE: CREATE ORDER
-// --------------------------------------------------
 
-app.post('/api/create-order', async (req, res) => {
-  let orderId;
-
+app.post('/api/catalog', async (req, res) => {
   try {
-    const user = getUser(req);
-    const packageAmount = Number(req.body.packageAmount);
-    const gameNickname = String(req.body.gameNickname || '').trim();
-    const gameBankAccount = String(req.body.gameBankAccount || '').trim();
-    const pack = PACKAGES[packageAmount];
-
-    if (!pack) {
-      return res.status(400).json({ error: 'Такого пакета нет' });
-    }
-
-    if (!gameNickname || gameNickname.length > 50) {
-      return res.status(400).json({
-        error: 'Введи игровой никнейм (до 50 символов)'
-      });
-    }
-
-    if (!gameBankAccount || gameBankAccount.length > 100) {
-      return res.status(400).json({
-        error: 'Введи игровой банковский счёт'
-      });
-    }
+    getUser(req);
 
     const { data, error } = await db
-      .from('orders')
-      .insert({
-        telegram_user_id: String(user.id),
-        package_amount: packageAmount,
-        stars_price: pack.stars,
-        game_nickname: gameNickname,
-        game_bank_account: gameBankAccount,
-        status: 'pending'
-      })
-      .select()
-      .single();
+      .from('item_catalog')
+      .select('id,name,sell_price,image_url,stars_price,upgrade_chance')
+      .order('stars_price', { ascending: true });
 
     if (error) throw error;
 
-    orderId = data.id;
+    res.json({ items: data || [] });
+  } catch (e) {
+    sendError(res, e, 'Не удалось загрузить магазин');
+  }
+});
+
+app.post('/api/create-item-order', async (req, res) => {
+  try {
+    const user = getUser(req);
+    const itemId = String(req.body.itemId || '');
+
+    if (!itemId) throw new Error('Не выбран предмет');
+
+    const { data: item, error: itemError } = await db
+      .from('item_catalog')
+      .select('id,name,stars_price')
+      .eq('id', itemId)
+      .single();
+
+    if (itemError || !item) throw new Error('Предмет не найден');
+
+    const { data: order, error: orderError } = await db
+      .from('orders')
+      .insert({
+        telegram_user_id: String(user.id),
+        order_type: 'item',
+        item_id: item.id,
+        status: 'pending'
+      })
+      .select('id')
+      .single();
+
+    if (orderError) throw orderError;
 
     await bot.sendInvoice(
       user.id,
-      'TRUE STORE — ' + packageAmount.toLocaleString('ru-RU') + ' виртов',
-      'Покупка игровой валюты BLACK RUSSIA',
-      `ts_order_${data.id}_${user.id}`,
+      `BLACKGRADER: ${item.name}`,
+      `Покупка предмета ${item.name}`,
+      `ts_item_${order.id}_${user.id}`,
       '',
       'XTR',
-      [{
-        label: packageAmount.toLocaleString('ru-RU') + ' виртов',
-        amount: pack.stars
-      }]
+      [{ label: item.name, amount: item.stars_price }]
     );
 
-    return res.json({
-      ok: true,
-      orderId: data.id,
-      stars: pack.stars
-    });
-
-  } catch (error) {
-    console.error('Create order:', error.message);
-
-    if (orderId) {
-      await db.from('orders')
-        .update({ status: 'cancelled' })
-        .eq('id', orderId)
-        .eq('status', 'pending');
-    }
-
-    return res.status(400).json({
-      error: 'Не удалось создать счёт. Попробуй ещё раз.'
-    });
+    res.json({ ok: true });
+  } catch (e) {
+    sendError(res, e, 'Не удалось создать заказ');
   }
 });
-
-// --------------------------------------------------
-// SUPPORT
-// --------------------------------------------------
-
-app.post('/api/support', async (req, res) => {
-  try {
-    const user = getUser(req);
-    const message = String(req.body.message || '').trim();
-
-    if (!message || message.length > 2000) {
-      return res.status(400).json({
-        error: 'Проверь текст сообщения'
-      });
-    }
-
-    const { data, error } = await db
-      .from('support_messages')
-      .insert({
-        telegram_user_id: String(user.id),
-        username: user.username || null,
-        message
-      })
-      .select()
-      .single();
-
-    if (error) throw error;
-
-    const sent = await bot.sendMessage(
-      ADMIN_ID,
-      '💬 НОВОЕ ОБРАЩЕНИЕ TRUE STORE\n\n' +
-      'Пользователь: ' + (user.username || user.first_name || 'без имени') +
-      '\nID: ' + user.id + '\n\n' + message
-    );
-
-    await db.from('support_messages')
-      .update({ admin_message_id: sent.message_id })
-      .eq('id', data.id);
-
-    return res.json({ ok: true });
-
-  } catch (error) {
-    return sendError(res, error, 'Не удалось отправить обращение');
-  }
-});
-
-// --------------------------------------------------
-// USER ORDERS
-// --------------------------------------------------
-
-app.post('/api/orders', async (req, res) => {
-  try {
-    const user = getUser(req);
-
-    const { data, error } = await db
-      .from('orders')
-      .select('id, package_amount, stars_price, status, created_at')
-      .eq('telegram_user_id', String(user.id))
-      .order('created_at', { ascending: false });
-
-    if (error) throw error;
-
-    return res.json({ orders: data || [] });
-
-  } catch (error) {
-    return sendError(res, error, 'Не удалось загрузить заказы');
-  }
-});
-
-// --------------------------------------------------
-// INVENTORY AND BALANCE
-// --------------------------------------------------
 
 app.post('/api/inventory', async (req, res) => {
   try {
     const user = getUser(req);
-    const telegramId = Number(user.id);
 
-    const [inventoryResult, balanceResult] = await Promise.all([
-      db
-        .from('inventory')
-        .select(`
-          id,
-          item_id,
-          created_at,
-          item_catalog (
-            id,
-            name,
-            sell_price,
-            image_url
-          )
-        `)
-        .eq('telegram_id', telegramId)
-        .order('created_at', { ascending: false }),
+    const { data, error } = await db
+      .from('inventory')
+      .select('id,item_id,created_at,item_catalog(id,name,sell_price,image_url,stars_price,upgrade_chance)')
+      .eq('telegram_id', user.id)
+      .order('created_at', { ascending: false });
 
-      db
-        .from('balances')
-        .select('available, frozen')
-        .eq('telegram_id', telegramId)
-        .maybeSingle()
-    ]);
+    if (error) throw error;
 
-    if (inventoryResult.error) throw inventoryResult.error;
-    if (balanceResult.error) throw balanceResult.error;
-
-    const inventory = (inventoryResult.data || [])
-      .filter(item => item.item_catalog)
-      .map(item => ({
-        id: item.id,
-        item_id: item.item_id,
-        name: item.item_catalog.name,
-        sell_price: Number(item.item_catalog.sell_price),
-        image_url: item.item_catalog.image_url || null,
-        created_at: item.created_at
-      }));
-
-    const balance = balanceResult.data || {
-      available: 0,
-      frozen: 0
-    };
-
-    return res.json({
-      ok: true,
-      inventory,
-      balance: {
-        available: Number(balance.available || 0),
-        frozen: Number(balance.frozen || 0)
-      }
-    });
-
-  } catch (error) {
-    return sendError(res, error, 'Не удалось загрузить инвентарь');
+    res.json({ items: data || [] });
+  } catch (e) {
+    sendError(res, e, 'Не удалось загрузить инвентарь');
   }
 });
-
-// --------------------------------------------------
-// SELL INVENTORY ITEM
-// --------------------------------------------------
 
 app.post('/api/sell-item', async (req, res) => {
   try {
     const user = getUser(req);
     const inventoryId = String(req.body.inventoryId || '');
 
-    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(inventoryId)) {
-      return res.status(400).json({ error: 'Неверный предмет' });
+    if (!validUuid(inventoryId)) {
+      throw new Error('Неверный предмет');
     }
 
     const { data, error } = await db.rpc('sell_inventory_item', {
-      p_telegram_id: Number(user.id),
+      p_telegram_id: user.id,
       p_inventory_id: inventoryId
     });
 
     if (error) throw error;
 
-    const { data: balance, error: balanceError } = await db
-      .from('balances')
-      .select('available, frozen')
-      .eq('telegram_id', Number(user.id))
-      .maybeSingle();
-
-    if (balanceError) throw balanceError;
-
-    return res.json({
-      ok: true,
-      result: data,
-      balance: {
-        available: Number(balance?.available || 0),
-        frozen: Number(balance?.frozen || 0)
-      }
-    });
-
-  } catch (error) {
-    return sendError(res, error, 'Не удалось продать предмет');
+    res.json(data || { ok: true });
+  } catch (e) {
+    sendError(res, e, 'Не удалось продать предмет');
   }
 });
 
-// --------------------------------------------------
-// CREATE WITHDRAWAL REQUEST
-// --------------------------------------------------
+app.post('/api/upgrade', async (req, res) => {
+  try {
+    const user = getUser(req);
+    const inventoryId = String(req.body.inventoryId || '');
+    const targetItemId = String(req.body.targetItemId || '');
+
+    if (!validUuid(inventoryId)) {
+      throw new Error('Неверный исходный предмет');
+    }
+
+    if (!targetItemId) {
+      throw new Error('Не выбран целевой предмет');
+    }
+
+    const isAdmin = String(user.id) === ADMIN_ID;
+
+    const { data, error } = await db.rpc('perform_upgrade', {
+      p_telegram_id: user.id,
+      p_inventory_id: inventoryId,
+      p_target_item_id: targetItemId,
+      p_is_admin: isAdmin
+    });
+
+    if (error) throw error;
+
+    res.json(data);
+  } catch (e) {
+    sendError(res, e, 'Не удалось выполнить апгрейд');
+  }
+});
+
+app.post('/api/admin/data', async (req, res) => {
+  try {
+    const user = getUser(req);
+    requireAdmin(user);
+
+    const [items, orders, withdrawals, inventory] = await Promise.all([
+      db.from('item_catalog').select('*').order('name'),
+      db.from('orders').select('*').order('id', { ascending: false }).limit(100),
+      db.from('withdrawal_requests').select('*').order('created_at', { ascending: false }).limit(100),
+      db.from('inventory').select('*,item_catalog(name)').order('created_at', { ascending: false }).limit(100)
+    ]);
+
+    if (items.error) throw items.error;
+    if (orders.error) throw orders.error;
+    if (withdrawals.error) throw withdrawals.error;
+    if (inventory.error) throw inventory.error;
+
+    res.json({
+      items: items.data || [],
+      orders: orders.data || [],
+      withdrawals: withdrawals.data || [],
+      inventory: inventory.data || []
+    });
+  } catch (e) {
+    sendError(res, e, 'Ошибка админ-панели');
+  }
+});
+
+app.post('/api/admin/save-item', async (req, res) => {
+  try {
+    const user = getUser(req);
+    requireAdmin(user);
+
+    const id = String(req.body.id || '').trim();
+    const name = String(req.body.name || '').trim();
+    const imageUrl = String(req.body.image_url || '').trim();
+    const starsPrice = Number(req.body.stars_price);
+    const sellPrice = Number(req.body.sell_price || 0);
+    const chance = Number(req.body.upgrade_chance);
+
+    if (!id || !name) throw new Error('Заполни ID и название');
+    if (!Number.isSafeInteger(starsPrice) || starsPrice < 1) {
+      throw new Error('Цена должна быть целым числом от 1');
+    }
+    if (!Number.isSafeInteger(sellPrice) || sellPrice < 0) {
+      throw new Error('Неверная цена продажи');
+    }
+    if (!Number.isFinite(chance) || chance < 0 || chance > 100) {
+      throw new Error('Шанс должен быть от 0 до 100');
+    }
+    if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) {
+      throw new Error('Ссылка на изображение должна начинаться с https://');
+    }
+
+    const { error } = await db
+      .from('item_catalog')
+      .upsert({
+        id,
+        name,
+        image_url: imageUrl || null,
+        stars_price: starsPrice,
+        sell_price: sellPrice,
+        upgrade_chance: chance
+      });
+
+    if (error) throw error;
+
+    res.json({ ok: true });
+  } catch (e) {
+    sendError(res, e, 'Не удалось сохранить предмет');
+  }
+});
+
+app.post('/api/admin/grant-item', async (req, res) => {
+  try {
+    const user = getUser(req);
+    requireAdmin(user);
+
+    const telegramId = Number(req.body.telegramId);
+    const itemId = String(req.body.itemId || '');
+
+    if (!Number.isSafeInteger(telegramId) || telegramId <= 0) {
+      throw new Error('Неверный Telegram ID');
+    }
+
+    const { error } = await db
+      .from('inventory')
+      .insert({
+        telegram_id: telegramId,
+        item_id: itemId
+      });
+
+    if (error) throw error;
+
+    res.json({ ok: true });
+  } catch (e) {
+    sendError(res, e, 'Не удалось выдать предмет');
+  }
+});
 
 app.post('/api/create-withdrawal', async (req, res) => {
   try {
     const user = getUser(req);
 
     const amount = Number(req.body.amount);
-    const gameNickname = String(req.body.gameNickname || '').trim();
-    const gameBankAccount = String(req.body.gameBankAccount || '').trim();
-    const gameServer = String(req.body.gameServer || '').trim();
+    const nickname = String(req.body.gameNickname || '').trim();
+    const bankAccount = String(req.body.gameBankAccount || '').trim();
+    const server = String(req.body.gameServer || '').trim();
 
-    if (
-      !Number.isSafeInteger(amount) ||
-      amount <= 0
-    ) {
-      return res.status(400).json({
-        error: 'Введи корректную сумму виртов'
-      });
+    if (!Number.isSafeInteger(amount) || amount <= 0) {
+      throw new Error('Укажи правильную сумму');
     }
 
-    if (!gameNickname || gameNickname.length > 50) {
-      return res.status(400).json({
-        error: 'Проверь игровой никнейм'
-      });
-    }
-
-    if (!gameBankAccount || gameBankAccount.length > 100) {
-      return res.status(400).json({
-        error: 'Проверь игровой банковский счёт'
-      });
-    }
-
-    if (!gameServer || gameServer.length > 80) {
-      return res.status(400).json({
-        error: 'Укажи игровой сервер'
-      });
+    if (!nickname || !bankAccount || !server) {
+      throw new Error('Заполни все поля');
     }
 
     const { data, error } = await db.rpc('create_withdrawal', {
-      p_telegram_id: Number(user.id),
+      p_telegram_id: user.id,
       p_amount: amount,
-      p_game_nickname: gameNickname,
-      p_game_bank_account: gameBankAccount,
-      p_game_server: gameServer
+      p_game_nickname: nickname,
+      p_game_bank_account: bankAccount,
+      p_game_server: server
     });
 
     if (error) throw error;
 
-    const requestId = data?.id || data?.request_id;
+    await bot.sendMessage(
+      ADMIN_ID,
+      `💸 Новая заявка на вывод\nИгрок: ${user.id}\nСумма: ${formatNumber(amount)}\nНик: ${nickname}\nСчёт: ${bankAccount}\nСервер: ${server}`
+    );
 
-    if (!requestId) {
-      throw new Error('Функция не вернула номер заявки');
-    }
-
-    const adminText =
-      '💸 НОВАЯ ЗАЯВКА НА ВЫВОД\n\n' +
-      'Заявка: ' + requestId +
-      '\nИгрок Telegram ID: ' + user.id +
-      '\nНикнейм: ' + gameNickname +
-      '\nИгровой счёт: ' + gameBankAccount +
-      '\nСервер: ' + gameServer +
-      '\nСумма: ' + formatNumber(amount) + ' вирт\n\n' +
-      'После перевода в игре нажми «Выполнено».';
-
-    try {
-      await bot.sendMessage(ADMIN_ID, adminText, {
-        reply_markup: {
-          inline_keyboard: [[
-            {
-              text: '✅ Выполнено',
-              callback_data: 'wd:completed:' + requestId
-            },
-            {
-              text: '❌ Отклонить',
-              callback_data: 'wd:rejected:' + requestId
-            }
-          ]]
-        }
-      });
-    } catch (notifyError) {
-      console.error('Admin notification:', notifyError.message);
-    }
-
-    return res.json({
-      ok: true,
-      request: data
-    });
-
-  } catch (error) {
-    return sendError(res, error, 'Не удалось создать заявку');
+    res.json(data || { ok: true });
+  } catch (e) {
+    sendError(res, e, 'Не удалось создать заявку');
   }
 });
-
-// --------------------------------------------------
-// USER WITHDRAWAL HISTORY
-// --------------------------------------------------
 
 app.post('/api/withdrawals', async (req, res) => {
   try {
@@ -491,245 +409,218 @@ app.post('/api/withdrawals', async (req, res) => {
 
     const { data, error } = await db
       .from('withdrawal_requests')
-      .select('id, amount, game_nickname, game_bank_account, game_server, status, created_at')
-      .eq('telegram_id', Number(user.id))
+      .select('*')
+      .eq('telegram_id', user.id)
       .order('created_at', { ascending: false });
 
     if (error) throw error;
 
-    return res.json({ withdrawals: data || [] });
-
-  } catch (error) {
-    return sendError(res, error, 'Не удалось загрузить заявки');
+    res.json({ withdrawals: data || [] });
+  } catch (e) {
+    sendError(res, e, 'Не удалось загрузить заявки');
   }
 });
 
-// --------------------------------------------------
-// ADMIN WITHDRAWAL BUTTONS
-// --------------------------------------------------
-
-bot.on('callback_query', async (query) => {
-  const callback = String(query.data || '');
-
-  if (!callback.startsWith('wd:')) return;
-
-  if (String(query.from.id) !== ADMIN_ID) {
-    await bot.answerCallbackQuery(query.id, {
-      text: '⛔ Нет доступа',
-      show_alert: true
-    });
-    return;
-  }
-
-  const match = /^wd:(completed|rejected):([0-9a-f-]{36})$/i.exec(callback);
-
-  if (!match) {
-    await bot.answerCallbackQuery(query.id, {
-      text: 'Неверная заявка',
-      show_alert: true
-    });
-    return;
-  }
-
-  const action = match[1];
-  const requestId = match[2];
-
+app.post('/api/create-order', async (req, res) => {
   try {
-    const { error } = await db.rpc('decide_withdrawal', {
-      p_request_id: requestId,
-      p_action: action
-    });
+    const user = getUser(req);
+    const amount = Number(req.body.amount);
+    const nickname = String(req.body.gameNickname || '').trim();
+    const bankAccount = String(req.body.gameBankAccount || '').trim();
 
-    if (error) throw error;
+    if (!CURRENCY_PACKAGES.includes(amount)) {
+      throw new Error('Выбери доступный пакет');
+    }
 
-    const { data: request, error: requestError } = await db
-      .from('withdrawal_requests')
-      .select('telegram_id, amount')
-      .eq('id', requestId)
+    if (!nickname || !bankAccount) {
+      throw new Error('Заполни игровой ник и игровой банковский счёт');
+    }
+
+    const stars = calculateStars(amount);
+
+    const { data: order, error } = await db
+      .from('orders')
+      .insert({
+        telegram_user_id: String(user.id),
+        amount,
+        game_nickname: nickname,
+        game_bank_account: bankAccount,
+        order_type: 'currency',
+        status: 'pending'
+      })
+      .select('id')
       .single();
 
-    if (requestError) throw requestError;
-
-    const completed = action === 'completed';
-
-    await bot.answerCallbackQuery(query.id, {
-      text: completed ? 'Заявка выполнена' : 'Заявка отклонена'
-    });
-
-    const oldText = query.message?.text || 'Заявка';
-    const newText = oldText +
-      (completed
-        ? '\n\n✅ ЗАЯВКА ВЫПОЛНЕНА'
-        : '\n\n❌ ЗАЯВКА ОТКЛОНЕНА');
-
-    await bot.editMessageText(newText, {
-      chat_id: query.message.chat.id,
-      message_id: query.message.message_id,
-      reply_markup: { inline_keyboard: [] }
-    });
-
-    await bot.sendMessage(
-      request.telegram_id,
-      completed
-        ? '✅ Твоя заявка выполнена. ' +
-          formatNumber(request.amount) + ' вирт списано с замороженного баланса.'
-        : '❌ Твоя заявка отклонена. ' +
-          formatNumber(request.amount) + ' вирт возвращено на доступный баланс.'
-    );
-
-  } catch (error) {
-    console.error('Withdrawal decision:', error.message);
-
-    await bot.answerCallbackQuery(query.id, {
-      text: 'Не удалось обработать заявку. Возможно, она уже обработана.',
-      show_alert: true
-    });
-  }
-});
-
-// --------------------------------------------------
-// ADMIN REPLIES TO SUPPORT MESSAGES
-// --------------------------------------------------
-
-bot.on('message', async (msg) => {
-  if (
-    String(msg.from.id) !== ADMIN_ID ||
-    !msg.reply_to_message ||
-    !msg.text
-  ) return;
-
-  try {
-    const { data, error } = await db
-      .from('support_messages')
-      .select('telegram_user_id')
-      .eq('admin_message_id', msg.reply_to_message.message_id)
-      .maybeSingle();
-
     if (error) throw error;
-    if (!data) return;
 
-    await bot.sendMessage(
-      data.telegram_user_id,
-      '💬 Ответ поддержки TRUE STORE:\n\n' + msg.text
+    await bot.sendInvoice(
+      user.id,
+      `BLACKGRADER: ${formatNumber(amount)} виртов`,
+      `Покупка ${formatNumber(amount)} игровых виртов`,
+      `ts_order_${order.id}_${user.id}`,
+      '',
+      'XTR',
+      [{ label: `${formatNumber(amount)} виртов`, amount: stars }]
     );
 
-    await bot.sendMessage(ADMIN_ID, '✅ Ответ отправлен покупателю.');
-
-  } catch (error) {
-    console.error('Support reply:', error.message);
+    res.json({ ok: true, stars });
+  } catch (e) {
+    sendError(res, e, 'Не удалось создать заказ');
   }
 });
-
-// --------------------------------------------------
-// TELEGRAM STARS PAYMENT CHECK
-// --------------------------------------------------
 
 bot.on('pre_checkout_query', async (query) => {
   try {
-    const match = /^ts_order_(\d+)_(\d+)$/.exec(query.invoice_payload);
+    const match = String(query.invoice_payload || '').match(
+      /^ts_(order|item)_(\d+)_(\d+)$/
+    );
 
-    if (
-      !match ||
-      match[2] !== String(query.from.id) ||
-      query.currency !== 'XTR'
-    ) {
-      throw new Error('Заказ не найден');
+    if (!match || String(query.from.id) !== match[3]) {
+      return bot.answerPreCheckoutQuery(query.id, false, {
+        error_message: 'Неверный заказ'
+      });
     }
 
-    const { data, error } = await db
+    const orderId = Number(match[2]);
+    const type = match[1] === 'item' ? 'item' : 'currency';
+
+    const { data: order, error } = await db
       .from('orders')
-      .select('id, stars_price, status')
-      .eq('id', Number(match[1]))
+      .select('*')
+      .eq('id', orderId)
       .eq('telegram_user_id', String(query.from.id))
+      .eq('order_type', type)
+      .eq('status', 'pending')
       .single();
 
-    if (
-      error ||
-      !data ||
-      data.status !== 'pending' ||
-      data.stars_price !== query.total_amount
-    ) {
-      throw new Error('Заказ не прошёл проверку');
+    if (error || !order) {
+      return bot.answerPreCheckoutQuery(query.id, false, {
+        error_message: 'Заказ не найден или уже оплачен'
+      });
+    }
+
+    let expectedStars;
+
+    if (type === 'item') {
+      const { data: item, error: itemError } = await db
+        .from('item_catalog')
+        .select('stars_price')
+        .eq('id', order.item_id)
+        .single();
+
+      if (itemError || !item) throw new Error('Предмет не найден');
+      expectedStars = Number(item.stars_price);
+    } else {
+      expectedStars = calculateStars(Number(order.amount));
+    }
+
+    if (Number(query.total_amount) !== expectedStars || query.currency !== 'XTR') {
+      return bot.answerPreCheckoutQuery(query.id, false, {
+        error_message: 'Сумма оплаты не совпадает'
+      });
     }
 
     await bot.answerPreCheckoutQuery(query.id, true);
-
-  } catch (error) {
-    console.error('Pre-checkout:', error.message);
-
-    await bot.answerPreCheckoutQuery(
-      query.id,
-      false,
-      'Не удалось проверить заказ. Напишите в поддержку.'
-    );
+  } catch (e) {
+    console.error('Pre-checkout error:', e.message);
+    try {
+      await bot.answerPreCheckoutQuery(query.id, false, {
+        error_message: 'Не удалось проверить заказ'
+      });
+    } catch (_) {}
   }
 });
-
-// --------------------------------------------------
-// SUCCESSFUL PAYMENT
-// --------------------------------------------------
 
 bot.on('message', async (msg) => {
-  const payment = msg.successful_payment;
-  if (!payment) return;
+  if (!msg.successful_payment) return;
 
   try {
-    const match = /^ts_order_(\d+)_(\d+)$/.exec(payment.invoice_payload);
+    const payment = msg.successful_payment;
+    const match = String(payment.invoice_payload || '').match(
+      /^ts_(order|item)_(\d+)_(\d+)$/
+    );
 
-    if (
-      !match ||
-      match[2] !== String(msg.from.id) ||
-      payment.currency !== 'XTR'
-    ) return;
-
-    const { data, error } = await db
-      .from('orders')
-      .update({
-        status: 'paid',
-        telegram_payment_charge_id: payment.telegram_payment_charge_id
-      })
-      .eq('id', Number(match[1]))
-      .eq('telegram_user_id', String(msg.from.id))
-      .eq('status', 'pending')
-      .eq('stars_price', payment.total_amount)
-      .select()
-      .single();
-
-    if (error || !data) {
-      throw error || new Error('Заказ не найден');
+    if (!match || String(msg.from.id) !== match[3]) {
+      throw new Error('Неверные данные платежа');
     }
 
+    const orderId = Number(match[2]);
+    const type = match[1] === 'item' ? 'item' : 'currency';
+
+    if (type === 'item') {
+      const { error } = await db.rpc('complete_item_purchase', {
+        p_order_id: orderId,
+        p_telegram_id: msg.from.id,
+        p_charge_id: payment.telegram_payment_charge_id
+      });
+
+      if (error) throw error;
+
+      await bot.sendMessage(
+        msg.chat.id,
+        '✅ Предмет куплен и добавлен в твой инвентарь!'
+      );
+
+      await bot.sendMessage(
+        ADMIN_ID,
+        `🛍 Покупка предмета\nИгрок: ${msg.from.id}\nЗаказ: ${orderId}\nОплата: ${payment.total_amount} Stars`
+      );
+    } else {
+      const { data: order, error: findError } = await db
+        .from('orders')
+        .select('*')
+        .eq('id', orderId)
+        .eq('telegram_user_id', String(msg.from.id))
+        .eq('order_type', 'currency')
+        .eq('status', 'pending')
+        .single();
+
+      if (findError || !order) throw new Error('Заказ не найден');
+
+      const { error: updateError } = await db
+        .from('orders')
+        .update({
+          status: 'paid',
+          telegram_payment_charge_id: payment.telegram_payment_charge_id
+        })
+        .eq('id', orderId)
+        .eq('status', 'pending');
+
+      if (updateError) throw updateError;
+
+      await bot.sendMessage(
+        msg.chat.id,
+        '✅ Оплата прошла! Заказ отправлен администратору на обработку.'
+      );
+
+      await bot.sendMessage(
+        ADMIN_ID,
+        `💰 Оплачен заказ\nИгрок: ${msg.from.id}\nСумма: ${formatNumber(order.amount)} виртов\nНик: ${order.game_nickname}\nИгровой счёт: ${order.game_bank_account}\nЗаказ: ${orderId}`
+      );
+    }
+  } catch (e) {
+    console.error('Payment processing error:', e.message);
     await bot.sendMessage(
       msg.chat.id,
-      '✅ Оплата получена! Заказ №' + data.id +
-      '\nКоличество: ' + data.package_amount.toLocaleString('ru-RU') +
-      ' виртов.\nСкоро с тобой свяжется TRUE STORE.'
+      'Оплата получена, но возникла ошибка обработки. Обратись в поддержку.'
     );
-
     await bot.sendMessage(
       ADMIN_ID,
-      '💰 НОВАЯ ОПЛАТА TRUE STORE' +
-      '\nЗаказ №' + data.id +
-      '\nПользователь Telegram: ' + msg.from.id +
-      '\nИгровой никнейм: ' + data.game_nickname +
-      '\nИгровой банковский счёт: ' + data.game_bank_account +
-      '\nКоличество: ' + data.package_amount.toLocaleString('ru-RU') +
-      '\nОплачено: ' + data.stars_price + ' ⭐'
+      `⚠️ Ошибка обработки оплаты\nИгрок: ${msg.from.id}\nОшибка: ${e.message}`
     );
-
-  } catch (error) {
-    console.error('Payment:', error.message);
   }
 });
 
-// --------------------------------------------------
-// HEALTH CHECK
-// --------------------------------------------------
-
 app.get('/health', (req, res) => {
-  res.send('TRUE STORE is running!');
+  res.json({ ok: true, service: 'TRUE STORE' });
 });
 
-app.listen(process.env.PORT || 3000, () => {
-  console.log('TRUE STORE запущен');
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`TRUE STORE запущен на порту ${PORT}`);
+});
+
+process.on('unhandledRejection', (error) => {
+  console.error('Unhandled rejection:', error);
 });
