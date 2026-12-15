@@ -17,7 +17,6 @@ if (
 }
 
 const bot = new TelegramBot(process.env.BOT_TOKEN, { polling: true });
-
 const db = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SECRET_KEY
@@ -43,12 +42,13 @@ function getTelegramUser(initData) {
   const params = new URLSearchParams(initData);
   const hash = params.get('hash');
   const authDate = Number(params.get('auth_date'));
+  const now = Date.now() / 1000;
 
   if (
     !hash ||
     !authDate ||
-    Date.now() / 1000 - authDate > 86400 ||
-    authDate > Date.now() / 1000 + 60
+    now - authDate > 86400 ||
+    authDate > now + 60
   ) {
     throw new Error('Данные Telegram устарели');
   }
@@ -131,96 +131,77 @@ bot.onText(/\/start/, async (msg) => {
   });
 });
 
+// Каталог машин
 app.post('/api/catalog', async (req, res) => {
   try {
     getUser(req);
 
     const { data, error } = await db
       .from('item_catalog')
-      .select('id,name,sell_price,image_url,stars_price,upgrade_chance')
-      .order('stars_price', { ascending: true });
+      .select('id,name,price,image_url')
+      .gt('price', 0)
+      .order('price', { ascending: true });
 
     if (error) throw error;
 
     res.json({ items: data || [] });
   } catch (e) {
-    sendError(res, e, 'Не удалось загрузить магазин');
+    sendError(res, e, 'Не удалось загрузить каталог');
   }
 });
 
+// Покупка машины за игровые вирты
 app.post('/api/create-item-order', async (req, res) => {
   try {
     const user = getUser(req);
     const itemId = String(req.body.itemId || '');
 
-    if (!itemId) throw new Error('Не выбран предмет');
+    if (!itemId) throw new Error('Не выбрана машина');
 
-    const { data: item, error: itemError } = await db
-      .from('item_catalog')
-      .select('id,name,stars_price')
-      .eq('id', itemId)
-      .single();
+    const { data, error } = await db.rpc('buy_catalog_item_v2', {
+      p_telegram_id: user.id,
+      p_item_id: itemId
+    });
 
-    if (itemError || !item) {
-      throw new Error('Предмет не найден');
-    }
+    if (error) throw error;
 
-    // Администратор получает предмет бесплатно.
-    // Каждая покупка добавляет отдельный экземпляр в инвентарь.
-    if (String(user.id) === ADMIN_ID) {
-      const { error: inventoryError } = await db
-        .from('inventory')
-        .insert({
-          telegram_id: user.id,
-          item_id: item.id
-        });
-
-      if (inventoryError) throw inventoryError;
-
-      return res.json({
-        ok: true,
-        admin_free: true,
-        message: 'Предмет бесплатно добавлен в инвентарь'
-      });
-    }
-
-    // Для обычных игроков создаётся заказ за Telegram Stars.
-    const { data: order, error: orderError } = await db
-      .from('orders')
-      .insert({
-        telegram_user_id: String(user.id),
-        order_type: 'item',
-        item_id: item.id,
-        status: 'pending'
-      })
-      .select('id')
-      .single();
-
-    if (orderError) throw orderError;
-
-    await bot.sendInvoice(
-      user.id,
-      `BLACKGRADER: ${item.name}`,
-      `Покупка предмета ${item.name}`,
-      `ts_item_${order.id}_${user.id}`,
-      '',
-      'XTR',
-      [{ label: item.name, amount: item.stars_price }]
-    );
-
-    res.json({ ok: true });
+    res.json(data || { ok: true });
   } catch (e) {
-    sendError(res, e, 'Не удалось создать заказ');
+    sendError(res, e, 'Не удалось купить машину');
   }
 });
 
+// Баланс игрока
+app.post('/api/balance', async (req, res) => {
+  try {
+    const user = getUser(req);
+
+    const { data, error } = await db
+      .from('balances')
+      .select('available,frozen')
+      .eq('telegram_id', user.id)
+      .maybeSingle();
+
+    if (error) throw error;
+
+    res.json({
+      available: Number(data?.available || 0),
+      frozen: Number(data?.frozen || 0),
+      admin: String(user.id) === ADMIN_ID
+    });
+  } catch (e) {
+    sendError(res, e, 'Не удалось загрузить баланс');
+  }
+});
+
+// Инвентарь
 app.post('/api/inventory', async (req, res) => {
   try {
     const user = getUser(req);
 
     const { data, error } = await db
       .from('inventory')
-      .select('id,item_id,created_at,item_catalog(id,name,sell_price,image_url,stars_price,upgrade_chance)')
+      .select('id,item_id,created_at,item_catalog(id,name,price,image_url)')
       .eq('telegram_id', user.id)
       .order('created_at', { ascending: false });
 
@@ -232,49 +213,62 @@ app.post('/api/inventory', async (req, res) => {
   }
 });
 
-app.post('/api/sell-item', async (req, res) => {
-  try {
-    const user = getUser(req);
-    const inventoryId = String(req.body.inventoryId || '');
-
-    if (!validUuid(inventoryId)) {
-      throw new Error('Неверный предмет');
-    }
-
-    const { data, error } = await db.rpc('sell_inventory_item', {
-      p_telegram_id: user.id,
-      p_inventory_id: inventoryId
-    });
-
-    if (error) throw error;
-
-    res.json(data || { ok: true });
-  } catch (e) {
-    sendError(res, e, 'Не удалось продать предмет');
-  }
-});
-
+// Апгрейд: ставка машиной или виртами
 app.post('/api/upgrade', async (req, res) => {
   try {
     const user = getUser(req);
-    const inventoryId = String(req.body.inventoryId || '');
-    const targetItemId = String(req.body.targetItemId || '');
 
-    if (!validUuid(inventoryId)) {
-      throw new Error('Неверный исходный предмет');
+    const stakeType = String(req.body.stakeType || '');
+    const inventoryId = req.body.inventoryId
+      ? String(req.body.inventoryId)
+      : null;
+    const stakeAmount = Number(req.body.stakeAmount || 0);
+    const targetItemId = req.body.targetItemId
+      ? String(req.body.targetItemId)
+      : null;
+    const desiredChance = req.body.desiredChance == null
+      ? null
+      : Number(req.body.desiredChance);
+
+    if (!['car', 'virts'].includes(stakeType)) {
+      throw new Error('Выбери ставку');
     }
 
-    if (!targetItemId) {
-      throw new Error('Не выбран целевой предмет');
+    if (stakeType === 'car' && !validUuid(inventoryId)) {
+      throw new Error('Выбери машину из инвентаря');
     }
 
-    // Для всех игроков, включая администратора,
-    // действуют настоящие шансы и обычные правила потери предмета.
-    const { data, error } = await db.rpc('perform_upgrade', {
+    if (
+      stakeType === 'virts' &&
+      (!Number.isSafeInteger(stakeAmount) || stakeAmount <= 0)
+    ) {
+      throw new Error('Укажи правильную сумму ставки');
+    }
+
+    if (targetItemId && targetItemId.length > 100) {
+      throw new Error('Неверная целевая машина');
+    }
+
+    if (
+      desiredChance !== null &&
+      (!Number.isInteger(desiredChance) ||
+       desiredChance < 5 ||
+       desiredChance > 90)
+    ) {
+      throw new Error('Шанс должен быть от 5 до 90');
+    }
+
+    if (!targetItemId && desiredChance === null) {
+      throw new Error('Выбери машину или желаемый шанс');
+    }
+
+    const { data, error } = await db.rpc('perform_upgrade_v2', {
       p_telegram_id: user.id,
+      p_stake_type: stakeType,
       p_inventory_id: inventoryId,
+      p_stake_amount: stakeAmount,
       p_target_item_id: targetItemId,
-      p_is_admin: false
+      p_desired_chance: desiredChance
     });
 
     if (error) throw error;
@@ -285,6 +279,7 @@ app.post('/api/upgrade', async (req, res) => {
   }
 });
 
+// Данные админ-панели
 app.post('/api/admin/data', async (req, res) => {
   try {
     const user = getUser(req);
@@ -293,8 +288,11 @@ app.post('/api/admin/data', async (req, res) => {
     const [items, orders, withdrawals, inventory] = await Promise.all([
       db.from('item_catalog').select('*').order('name'),
       db.from('orders').select('*').order('id', { ascending: false }).limit(100),
-      db.from('withdrawal_requests').select('*').order('created_at', { ascending: false }).limit(100),
-      db.from('inventory').select('*,item_catalog(name)').order('created_at', { ascending: false }).limit(100)
+      db.from('withdrawal_requests').select('*')
+        .order('created_at', { ascending: false }).limit(100),
+      db.from('inventory')
+        .select('*,item_catalog(name,price)')
+        .order('created_at', { ascending: false }).limit(100)
     ]);
 
     if (items.error) throw items.error;
@@ -312,6 +310,7 @@ app.post('/api/admin/data', async (req, res) => {
     sendError(res, e, 'Ошибка админ-панели');
   }
 });
+// Сохранение машины в каталоге
 app.post('/api/admin/save-item', async (req, res) => {
   try {
     const user = getUser(req);
@@ -320,26 +319,16 @@ app.post('/api/admin/save-item', async (req, res) => {
     const id = String(req.body.id || '').trim();
     const name = String(req.body.name || '').trim();
     const imageUrl = String(req.body.image_url || '').trim();
-    const starsPrice = Number(req.body.stars_price);
-    const sellPrice = Number(req.body.sell_price || 0);
-    const chance = Number(req.body.upgrade_chance);
+    const price = Number(req.body.price);
 
     if (!id || !name) throw new Error('Заполни ID и название');
 
-    if (!Number.isSafeInteger(starsPrice) || starsPrice < 1) {
-      throw new Error('Цена должна быть целым числом от 1');
-    }
-
-    if (!Number.isSafeInteger(sellPrice) || sellPrice < 0) {
-      throw new Error('Неверная цена продажи');
-    }
-
-    if (!Number.isFinite(chance) || chance < 0 || chance > 100) {
-      throw new Error('Шанс должен быть от 0 до 100');
+    if (!Number.isSafeInteger(price) || price <= 0) {
+      throw new Error('Цена должна быть положительным целым числом');
     }
 
     if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) {
-      throw new Error('Ссылка на изображение должна начинаться с https://');
+      throw new Error('Ссылка должна начинаться с https://');
     }
 
     const { error } = await db
@@ -348,19 +337,21 @@ app.post('/api/admin/save-item', async (req, res) => {
         id,
         name,
         image_url: imageUrl || null,
-        stars_price: starsPrice,
-        sell_price: sellPrice,
-        upgrade_chance: chance
+        price,
+        sell_price: 0,
+        stars_price: 1,
+        upgrade_chance: 0
       });
 
     if (error) throw error;
 
     res.json({ ok: true });
   } catch (e) {
-    sendError(res, e, 'Не удалось сохранить предмет');
+    sendError(res, e, 'Не удалось сохранить машину');
   }
 });
 
+// Выдача машины игроку администратором
 app.post('/api/admin/grant-item', async (req, res) => {
   try {
     const user = getUser(req);
@@ -373,9 +364,7 @@ app.post('/api/admin/grant-item', async (req, res) => {
       throw new Error('Неверный Telegram ID');
     }
 
-    if (!itemId) {
-      throw new Error('Не выбран предмет');
-    }
+    if (!itemId) throw new Error('Не выбрана машина');
 
     const { error } = await db
       .from('inventory')
@@ -388,10 +377,11 @@ app.post('/api/admin/grant-item', async (req, res) => {
 
     res.json({ ok: true });
   } catch (e) {
-    sendError(res, e, 'Не удалось выдать предмет');
+    sendError(res, e, 'Не удалось выдать машину');
   }
 });
 
+// Создание заявки на вывод игровых виртов
 app.post('/api/create-withdrawal', async (req, res) => {
   try {
     const user = getUser(req);
@@ -430,6 +420,7 @@ app.post('/api/create-withdrawal', async (req, res) => {
   }
 });
 
+// Заявки игрока
 app.post('/api/withdrawals', async (req, res) => {
   try {
     const user = getUser(req);
@@ -448,6 +439,7 @@ app.post('/api/withdrawals', async (req, res) => {
   }
 });
 
+// Покупка пакета виртов за Telegram Stars
 app.post('/api/create-order', async (req, res) => {
   try {
     const user = getUser(req);
@@ -496,27 +488,27 @@ app.post('/api/create-order', async (req, res) => {
   }
 });
 
+// Проверка оплаты Telegram Stars
 bot.on('pre_checkout_query', async (query) => {
   try {
     const match = String(query.invoice_payload || '').match(
-      /^ts_(order|item)_(\d+)_(\d+)$/
+      /^ts_order_(\d+)_(\d+)$/
     );
 
-    if (!match || String(query.from.id) !== match[3]) {
+    if (!match || String(query.from.id) !== match[2]) {
       return bot.answerPreCheckoutQuery(query.id, false, {
         error_message: 'Неверный заказ'
       });
     }
 
-    const orderId = Number(match[2]);
-    const type = match[1] === 'item' ? 'item' : 'currency';
+    const orderId = Number(match[1]);
 
     const { data: order, error } = await db
       .from('orders')
       .select('*')
       .eq('id', orderId)
       .eq('telegram_user_id', String(query.from.id))
-      .eq('order_type', type)
+      .eq('order_type', 'currency')
       .eq('status', 'pending')
       .single();
 
@@ -526,21 +518,7 @@ bot.on('pre_checkout_query', async (query) => {
       });
     }
 
-    let expectedStars;
-
-    if (type === 'item') {
-      const { data: item, error: itemError } = await db
-        .from('item_catalog')
-        .select('stars_price')
-        .eq('id', order.item_id)
-        .single();
-
-      if (itemError || !item) throw new Error('Предмет не найден');
-
-      expectedStars = Number(item.stars_price);
-    } else {
-      expectedStars = calculateStars(Number(order.amount));
-    }
+    const expectedStars = calculateStars(Number(order.amount));
 
     if (
       Number(query.total_amount) !== expectedStars ||
@@ -563,6 +541,7 @@ bot.on('pre_checkout_query', async (query) => {
   }
 });
 
+// Успешная оплата пакета виртов
 bot.on('message', async (msg) => {
   if (!msg.successful_payment) return;
 
@@ -570,69 +549,58 @@ bot.on('message', async (msg) => {
     const payment = msg.successful_payment;
 
     const match = String(payment.invoice_payload || '').match(
-      /^ts_(order|item)_(\d+)_(\d+)$/
+      /^ts_order_(\d+)_(\d+)$/
     );
 
-    if (!match || String(msg.from.id) !== match[3]) {
+    if (!match || String(msg.from.id) !== match[2]) {
       throw new Error('Неверные данные платежа');
     }
 
-    const orderId = Number(match[2]);
-    const type = match[1] === 'item' ? 'item' : 'currency';
+    const orderId = Number(match[1]);
 
-    if (type === 'item') {
-      const { error } = await db.rpc('complete_item_purchase', {
-        p_order_id: orderId,
-        p_telegram_id: msg.from.id,
-        p_charge_id: payment.telegram_payment_charge_id
-      });
+    const { data: order, error: findError } = await db
+      .from('orders')
+      .select('*')
+      .eq('id', orderId)
+      .eq('telegram_user_id', String(msg.from.id))
+      .eq('order_type', 'currency')
+      .eq('status', 'pending')
+      .single();
 
-      if (error) throw error;
-
-      await bot.sendMessage(
-        msg.chat.id,
-        '✅ Предмет куплен и добавлен в твой инвентарь!'
-      );
-
-      await bot.sendMessage(
-        ADMIN_ID,
-        `🛍 Покупка предмета\nИгрок: ${msg.from.id}\nЗаказ: ${orderId}\nОплата: ${payment.total_amount} Stars`
-      );
-    } else {
-      const { data: order, error: findError } = await db
-        .from('orders')
-        .select('*')
-        .eq('id', orderId)
-        .eq('telegram_user_id', String(msg.from.id))
-        .eq('order_type', 'currency')
-        .eq('status', 'pending')
-        .single();
-
-      if (findError || !order) {
-        throw new Error('Заказ не найден');
-      }
-
-      const { error: updateError } = await db
-        .from('orders')
-        .update({
-          status: 'paid',
-          telegram_payment_charge_id: payment.telegram_payment_charge_id
-        })
-        .eq('id', orderId)
-        .eq('status', 'pending');
-
-      if (updateError) throw updateError;
-
-      await bot.sendMessage(
-        msg.chat.id,
-        '✅ Оплата прошла! Заказ отправлен администратору на обработку.'
-      );
-
-      await bot.sendMessage(
-        ADMIN_ID,
-        `💰 Оплачен заказ\nИгрок: ${msg.from.id}\nСумма: ${formatNumber(order.amount)} виртов\nНик: ${order.game_nickname}\nИгровой счёт: ${order.game_bank_account}\nЗаказ: ${orderId}`
-      );
+    if (findError || !order) {
+      throw new Error('Заказ не найден');
     }
+
+    if (
+      payment.currency !== 'XTR' ||
+      Number(payment.total_amount) !== calculateStars(Number(order.amount))
+    ) {
+      throw new Error('Сумма платежа не совпадает');
+    }
+
+    const { data: updated, error: updateError } = await db
+      .from('orders')
+      .update({
+        status: 'paid',
+        telegram_payment_charge_id: payment.telegram_payment_charge_id
+      })
+      .eq('id', orderId)
+      .eq('status', 'pending')
+      .select('id')
+      .maybeSingle();
+
+    if (updateError) throw updateError;
+    if (!updated) throw new Error('Заказ уже обработан');
+
+    await bot.sendMessage(
+      msg.chat.id,
+      '✅ Оплата прошла! Заказ отправлен администратору на обработку.'
+    );
+
+    await bot.sendMessage(
+      ADMIN_ID,
+      `💰 Оплачен заказ\nИгрок: ${msg.from.id}\nСумма: ${formatNumber(order.amount)} виртов\nНик: ${order.game_nickname}\nИгровой счёт: ${order.game_bank_account}\nЗаказ: ${orderId}`
+    );
   } catch (e) {
     console.error('Payment processing error:', e.message);
 
