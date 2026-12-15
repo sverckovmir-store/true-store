@@ -161,8 +161,30 @@ app.post('/api/create-item-order', async (req, res) => {
       .eq('id', itemId)
       .single();
 
-    if (itemError || !item) throw new Error('Предмет не найден');
+    if (itemError || !item) {
+      throw new Error('Предмет не найден');
+    }
 
+    // Администратор получает предмет бесплатно.
+    // Каждая покупка добавляет отдельный экземпляр в инвентарь.
+    if (String(user.id) === ADMIN_ID) {
+      const { error: inventoryError } = await db
+        .from('inventory')
+        .insert({
+          telegram_id: user.id,
+          item_id: item.id
+        });
+
+      if (inventoryError) throw inventoryError;
+
+      return res.json({
+        ok: true,
+        admin_free: true,
+        message: 'Предмет бесплатно добавлен в инвентарь'
+      });
+    }
+
+    // Для обычных игроков создаётся заказ за Telegram Stars.
     const { data: order, error: orderError } = await db
       .from('orders')
       .insert({
@@ -246,13 +268,13 @@ app.post('/api/upgrade', async (req, res) => {
       throw new Error('Не выбран целевой предмет');
     }
 
-    const isAdmin = String(user.id) === ADMIN_ID;
-
+    // Для всех игроков, включая администратора,
+    // действуют настоящие шансы и обычные правила потери предмета.
     const { data, error } = await db.rpc('perform_upgrade', {
       p_telegram_id: user.id,
       p_inventory_id: inventoryId,
       p_target_item_id: targetItemId,
-      p_is_admin: isAdmin
+      p_is_admin: false
     });
 
     if (error) throw error;
@@ -303,15 +325,19 @@ app.post('/api/admin/save-item', async (req, res) => {
     const chance = Number(req.body.upgrade_chance);
 
     if (!id || !name) throw new Error('Заполни ID и название');
+
     if (!Number.isSafeInteger(starsPrice) || starsPrice < 1) {
       throw new Error('Цена должна быть целым числом от 1');
     }
+
     if (!Number.isSafeInteger(sellPrice) || sellPrice < 0) {
       throw new Error('Неверная цена продажи');
     }
+
     if (!Number.isFinite(chance) || chance < 0 || chance > 100) {
       throw new Error('Шанс должен быть от 0 до 100');
     }
+
     if (imageUrl && !/^https:\/\/\S+$/i.test(imageUrl)) {
       throw new Error('Ссылка на изображение должна начинаться с https://');
     }
@@ -345,6 +371,10 @@ app.post('/api/admin/grant-item', async (req, res) => {
 
     if (!Number.isSafeInteger(telegramId) || telegramId <= 0) {
       throw new Error('Неверный Telegram ID');
+    }
+
+    if (!itemId) {
+      throw new Error('Не выбран предмет');
     }
 
     const { error } = await db
@@ -506,12 +536,16 @@ bot.on('pre_checkout_query', async (query) => {
         .single();
 
       if (itemError || !item) throw new Error('Предмет не найден');
+
       expectedStars = Number(item.stars_price);
     } else {
       expectedStars = calculateStars(Number(order.amount));
     }
 
-    if (Number(query.total_amount) !== expectedStars || query.currency !== 'XTR') {
+    if (
+      Number(query.total_amount) !== expectedStars ||
+      query.currency !== 'XTR'
+    ) {
       return bot.answerPreCheckoutQuery(query.id, false, {
         error_message: 'Сумма оплаты не совпадает'
       });
@@ -520,6 +554,7 @@ bot.on('pre_checkout_query', async (query) => {
     await bot.answerPreCheckoutQuery(query.id, true);
   } catch (e) {
     console.error('Pre-checkout error:', e.message);
+
     try {
       await bot.answerPreCheckoutQuery(query.id, false, {
         error_message: 'Не удалось проверить заказ'
@@ -533,6 +568,7 @@ bot.on('message', async (msg) => {
 
   try {
     const payment = msg.successful_payment;
+
     const match = String(payment.invoice_payload || '').match(
       /^ts_(order|item)_(\d+)_(\d+)$/
     );
@@ -572,7 +608,9 @@ bot.on('message', async (msg) => {
         .eq('status', 'pending')
         .single();
 
-      if (findError || !order) throw new Error('Заказ не найден');
+      if (findError || !order) {
+        throw new Error('Заказ не найден');
+      }
 
       const { error: updateError } = await db
         .from('orders')
@@ -597,10 +635,12 @@ bot.on('message', async (msg) => {
     }
   } catch (e) {
     console.error('Payment processing error:', e.message);
+
     await bot.sendMessage(
       msg.chat.id,
       'Оплата получена, но возникла ошибка обработки. Обратись в поддержку.'
     );
+
     await bot.sendMessage(
       ADMIN_ID,
       `⚠️ Ошибка обработки оплаты\nИгрок: ${msg.from.id}\nОшибка: ${e.message}`
