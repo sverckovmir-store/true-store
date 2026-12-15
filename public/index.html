@@ -370,7 +370,7 @@ function runUpgrade(){
  const m=Math.min(6,span*.15,(360-span)*.15);
  const angle=win?m+rnd()*(span-2*m):span+m+rnd()*(360-span-2*m);
  const over=reduce?0:Math.min(3,m*.8);
- const t1=reduce?1200:7000;
+ const t1=reduce?1200:9000;
  const from=needleRot,base=from-(from%360);
  const to=base+360*(5+Math.floor(rnd()*2))+angle;
  needleRot=to;
