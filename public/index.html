@@ -41,34 +41,40 @@ label{font-size:12px;color:#aaa}
 hr{border:0;border-top:1px solid #333;margin:15px 0}
 #message{position:fixed;left:12px;right:12px;bottom:15px;background:#292929;padding:13px;border-radius:12px;text-align:center;display:none;z-index:20;box-shadow:0 4px 20px #000}
 .admin-tag,.vip{color:var(--gold);font-weight:bold}
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.tile{background:#191919;border:1px solid #393939;border-radius:14px;padding:12px;min-width:0}
-.tile h3{color:var(--gold);min-height:36px}
-.tile select,.tile input{margin-bottom:8px}
-.tile .muted{line-height:1.5}
-.chance{text-align:center;background:#202020;border-radius:12px;padding:13px;margin-top:10px}
-.chance strong{display:block;font-size:30px;color:var(--gold);margin:5px}
-.mode{display:flex;gap:6px;margin:8px 0}
-.mode button{flex:1;background:#292929;color:#aaa;font-size:11px;padding:9px 5px}
-.mode button.active{background:var(--gold);color:#111}
 
-/* КРУГОВОЙ АПГРЕЙД В СТИЛЕ CS */
-.roulette-card{margin:16px 0 12px;padding:18px 10px 15px;background:radial-gradient(ellipse at center,#252016 0%,#151515 55%,#101010 100%);border:1px solid #514329;border-radius:18px;overflow:hidden}
-.roulette-heading{text-align:center;color:#c5a75d;font-size:11px;font-weight:bold;letter-spacing:2px;margin-bottom:12px}
-.roulette{position:relative;width:min(310px,calc(100vw - 70px));aspect-ratio:1;margin:0 auto}
-.wheel-ring{position:absolute;inset:0;border-radius:50%;border:5px solid #80652d;background:radial-gradient(circle,#171717 0 48%,#342817 49% 53%,#121212 54% 100%);box-shadow:0 0 0 3px #17130c,0 0 25px #000,inset 0 0 25px #000;transition:transform 5.2s cubic-bezier(.10,.72,.08,1);will-change:transform}
-.wheel-ring:after{content:"";position:absolute;inset:7px;border:1px dashed #8b713b;border-radius:50%;pointer-events:none}
-.wheel-item{position:absolute;left:50%;top:50%;width:62px;height:66px;margin:-33px 0 0 -31px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:1px solid #66522c;border-radius:9px;background:linear-gradient(145deg,#373024,#171717);box-shadow:0 3px 8px #000;overflow:hidden}
-.wheel-item img{width:48px;height:39px;object-fit:contain}
-.wheel-item span{font-size:8px;color:#eee;max-width:57px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wheel-item.miss{background:linear-gradient(145deg,#632323,#211010);border-color:#e34c4c;color:#ff7777;font-size:10px;font-weight:900;text-align:center}
-.wheel-pointer{position:absolute;z-index:5;top:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:27px solid var(--gold);filter:drop-shadow(0 2px 3px #000)}
-.wheel-center{position:absolute;z-index:4;left:50%;top:50%;transform:translate(-50%,-50%);width:94px;height:94px;border-radius:50%;background:radial-gradient(circle,#29251c,#0b0b0b 70%);border:3px solid #80652d;box-shadow:0 0 0 5px #17130c,0 0 20px #000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-.wheel-center strong{font-size:22px;color:var(--gold)}
-.wheel-center span{font-size:8px;color:#aaa;letter-spacing:1px;margin-top:3px}
-.roulette-caption{text-align:center;color:#888;font-size:10px;margin-top:13px}
-.roulette-card.spinning .wheel-ring{filter:brightness(1.15)}
-@media(max-width:360px){body{padding:10px}.tiles{gap:7px}.tile{padding:9px}.tile h3{font-size:14px}.wheel-item{width:55px;height:60px;margin:-30px 0 0 -27.5px}.wheel-item img{width:42px;height:34px}}
+/* Экран апгрейда */
+.upgrade-top{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.upgrade-box{background:linear-gradient(145deg,#1d1b17,#111);border:1px solid #493c25;border-radius:14px;padding:12px;min-width:0}
+.upgrade-box h3{color:var(--gold);font-size:13px;min-height:30px}
+.mode{display:flex;gap:6px;margin:8px 0}
+.mode button{flex:1;background:#292929;color:#aaa;font-size:10px;padding:9px 4px}
+.mode button.active{background:var(--gold);color:#111}
+.upgrade-box select,.upgrade-box input{font-size:12px;padding:11px}
+.chance{text-align:center;background:#202020;border:1px solid #333;border-radius:12px;padding:13px;margin-top:12px}
+.chance strong{display:block;font-size:30px;color:var(--gold);margin:5px}
+.upgrade-target{font-size:11px;color:#aaa;line-height:1.5}
+
+/* Горизонтальная рулетка */
+.roulette-card{margin:15px 0 12px;padding:15px 0 13px;background:linear-gradient(180deg,#1b1915,#101010);border:1px solid #514329;border-radius:16px;overflow:hidden}
+.roulette-heading{text-align:center;color:#c5a75d;font-size:11px;font-weight:bold;letter-spacing:2px;margin:0 12px 14px}
+.roulette-window{height:150px;position:relative;overflow:hidden;background:linear-gradient(180deg,#100f0d,#1b1915 50%,#100f0d);border-top:1px solid #453820;border-bottom:1px solid #453820}
+.roulette-window:before,.roulette-window:after{content:"";position:absolute;top:0;bottom:0;width:38px;z-index:3;pointer-events:none}
+.roulette-window:before{left:0;background:linear-gradient(90deg,#100f0d,transparent)}
+.roulette-window:after{right:0;background:linear-gradient(270deg,#100f0d,transparent)}
+.roulette-pointer{position:absolute;z-index:5;left:50%;top:0;bottom:0;width:2px;background:var(--gold);transform:translateX(-50%);box-shadow:0 0 12px #f2c14e}
+.roulette-pointer:before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);border-left:10px solid transparent;border-right:10px solid transparent;border-top:14px solid var(--gold)}
+.roulette-pointer:after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:14px solid var(--gold)}
+.roulette-track{height:100%;display:flex;align-items:center;gap:9px;width:max-content;padding:0 0;transform:translateX(0);will-change:transform}
+.reel-item{width:105px;height:112px;flex:0 0 105px;border:1px solid #51452e;border-radius:10px;background:linear-gradient(145deg,#30291e,#171717);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px;overflow:hidden}
+.reel-item img{width:82px;height:68px;object-fit:contain}
+.reel-item .reel-placeholder{font-size:34px;height:68px;display:flex;align-items:center}
+.reel-item strong{font-size:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;margin-top:4px}
+.reel-item.miss{border-color:#713535;background:linear-gradient(145deg,#452020,#1b1010)}
+.reel-item.miss strong{color:#ff7777}
+.reel-item.winner{border-color:var(--gold);box-shadow:0 0 18px #d5a93e;background:linear-gradient(145deg,#554321,#211b10)}
+.roulette-caption{text-align:center;color:#999;font-size:11px;margin:12px 10px 0;min-height:14px}
+.roulette-card.spinning .roulette-heading{color:var(--gold)}
+@media(max-width:360px){body{padding:10px}.upgrade-top{gap:7px}.upgrade-box{padding:9px}.upgrade-box h3{font-size:12px}.reel-item{width:94px;flex-basis:94px}.reel-item img{width:72px}}
 </style>
 </head>
 <body>
@@ -87,8 +93,9 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
 
 <section class="page active" id="upgrade">
   <h2>Апгрейд</h2>
-  <div class="tiles">
-    <div class="tile">
+
+  <div class="upgrade-top">
+    <div class="upgrade-box">
       <h3>ТВОЯ СТАВКА</h3>
       <div class="mode">
         <button id="carMode" class="active">МАШИНА</button>
@@ -100,43 +107,40 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
         <div class="muted" id="sourcePrice">Стоимость ставки: —</div>
       </div>
       <div id="virtStake" class="hidden">
-        <label>СУММА СТАВКИ В ВИРТАХ</label>
+        <label>СУММА СТАВКИ</label>
         <input id="stakeAmount" type="number" min="1" placeholder="Например, 20000">
       </div>
     </div>
 
-    <div class="tile">
+    <div class="upgrade-box">
       <h3>ВОЗМОЖНЫЙ ВЫИГРЫШ</h3>
       <div class="mode">
         <button id="targetMode" class="active">МАШИНА</button>
         <button id="chanceMode">ШАНС</button>
       </div>
       <div id="targetChoice">
-        <label>КАКУЮ МАШИНУ ХОЧЕШЬ?</label>
+        <label>ЖЕЛАЕМАЯ МАШИНА</label>
         <select id="targetItem"><option value="">Выбери машину</option></select>
       </div>
       <div id="chanceChoice" class="hidden">
         <label>ЖЕЛАЕМЫЙ ШАНС (%)</label>
         <input id="desiredChance" type="number" min="1" max="90" value="40">
-        <div class="muted">Подберём машину с ближайшим шансом.</div>
-      </div>
-      <div class="chance">
-        <div class="muted">РАСЧЁТНЫЙ ШАНС</div>
-        <strong id="sliderVal">—</strong>
-        <div class="muted" id="targetPreview">Выбери ставку и выигрыш</div>
+        <div class="muted">Подберём подходящую машину.</div>
       </div>
     </div>
   </div>
 
+  <div class="chance">
+    <div class="muted">РАСЧЁТНЫЙ ШАНС</div>
+    <strong id="sliderVal">—</strong>
+    <div class="upgrade-target" id="targetPreview">Выбери ставку и выигрыш</div>
+  </div>
+
   <div class="roulette-card" id="rouletteCard">
-    <div class="roulette-heading">BLACKGRADER · UPGRADE SYSTEM</div>
-    <div class="roulette">
-      <div class="wheel-pointer"></div>
-      <div class="wheel-ring" id="wheelRing"></div>
-      <div class="wheel-center">
-        <strong id="wheelChance">—</strong>
-        <span id="wheelLabel">UPGRADE</span>
-      </div>
+    <div class="roulette-heading">BLACKGRADER · UPGRADE ROULETTE</div>
+    <div class="roulette-window" id="rouletteWindow">
+      <div class="roulette-pointer"></div>
+      <div class="roulette-track" id="rouletteTrack"></div>
     </div>
     <div class="roulette-caption" id="wheelCaption">Выбери ставку и желаемую машину</div>
   </div>
@@ -266,7 +270,7 @@ function normalizeInventory(rows){
 async function loadCatalog(){
  try{
   const d=await api('/api/catalog');catalog=d.items||[];
-  renderCatalog();renderTargetOptions();renderGrantOptions();updateUpgradePreview();renderWheel();
+  renderCatalog();renderTargetOptions();renderGrantOptions();updateUpgradePreview();renderIdleRoulette();
  }catch(e){showMessage(e.message);}
 }
 function renderCatalog(){
@@ -312,56 +316,9 @@ window.buyItem=async function(itemId){
  }catch(e){showMessage(e.message);}
 };
 
-/* РУЛЕТКА: карточки машин по окружности */
-function renderWheel(){
- const ring=$('wheelRing');
- if(!ring)return;
- ring.style.transition='none';
- ring.style.transform='rotate(0deg)';
- const entries=[...catalog].slice(0,11);
- entries.push({id:'__miss__',name:'МИМО',miss:true});
- const count=entries.length;
- ring.innerHTML=entries.map((item,index)=>{
-  const angle=index*360/count;
-  const content=item.miss
-   ?'<span style="font-size:11px;color:#ff7777">МИМО</span>'
-   :`${item.image_url?`<img src="${safeText(item.image_url)}" alt="">`:'<span style="font-size:20px">🚘</span>'}<span>${safeText(item.name)}</span>`;
-  return `<div class="wheel-item ${item.miss?'miss':''}" data-wheel-id="${safeText(item.id)}" style="transform:rotate(${angle}deg) translateY(-112px) rotate(${-angle}deg)">${content}</div>`;
- }).join('');
- $('wheelChance').textContent=$('sliderVal').textContent||'—';
-}
-function setWheelChance(value){
- $('wheelChance').textContent=value||'—';
-}
-function spinWheel(won,targetId){
- return new Promise(resolve=>{
-  const ring=$('wheelRing'),card=$('rouletteCard');
-  const entries=[...catalog].slice(0,11);
-  entries.push({id:'__miss__',miss:true});
-  if(!entries.length){resolve();return;}
-  let index=won?entries.findIndex(x=>String(x.id)===String(targetId)):entries.findIndex(x=>x.id==='__miss__');
-  if(index<0)index=entries.length-1;
-  const angle=index*360/entries.length;
-  const finalRotation=360*6-angle;
-  card.classList.add('spinning');
-  ring.style.transition='none';
-  ring.style.transform='rotate(0deg)';
-  void ring.offsetWidth;
-  ring.style.transition='transform 5.2s cubic-bezier(.10,.72,.08,1)';
-  ring.style.transform=`rotate(${finalRotation}deg)`;
-  $('wheelLabel').textContent='ROLLING';
-  $('wheelCaption').textContent='Колесо вращается...';
-  const finish=()=>{
-   card.classList.remove('spinning');
-   $('wheelLabel').textContent=won?'WIN':'LOSE';
-   $('wheelCaption').textContent=won?'Указатель остановился на выигранной машине':'Ставка не прошла';
-   resolve();
-  };
-  ring.addEventListener('transitionend',finish,{once:true});
-  setTimeout(finish,5700);
- });
-}
-  function chanceFor(stake,target){
+/* Расчёт шанса для предварительного отображения.
+   Окончательный результат и шанс проверяет сервер. */
+function chanceFor(stake,target){
  stake=Number(stake);target=Number(target);
  if(!stake||!target)return 0;
  const anchors={
@@ -389,22 +346,19 @@ function getChosenTarget(stake){
 function updateUpgradePreview(){
  const stake=currentStakeValue();
  const target=getChosenTarget(stake);
- const source=$('sourcePrice');
  if(stakeMode==='car'){
   const item=inventory.find(x=>x.id===$('sourceItem').value);
-  source.textContent=item?`Стоимость ставки: ${money(stake)} вирт.`:'Стоимость ставки: —';
+  $('sourcePrice').textContent=item?`Стоимость ставки: ${money(stake)} вирт.`:'Стоимость ставки: —';
  }
  if(!stake||stake<=0||!target){
   $('sliderVal').textContent='—';
   $('targetPreview').textContent='Выбери ставку и выигрыш';
-  setWheelChance('—');
   $('wheelCaption').textContent='Выбери ставку и желаемую машину';
   return;
  }
  const chance=chanceFor(stake,target.price);
  $('sliderVal').textContent=`${chance}%`;
  $('targetPreview').textContent=`${target.name} · ${money(target.price)} вирт.`;
- setWheelChance(`${chance}%`);
  $('wheelCaption').textContent=`Цель: ${target.name}`;
 }
 function setStakeMode(mode){
@@ -430,17 +384,92 @@ $('chanceMode').addEventListener('click',()=>setWinMode('chance'));
 ['sourceItem','targetItem','stakeAmount','desiredChance'].forEach(id=>$(id).addEventListener('input',updateUpgradePreview));
 ['sourceItem','targetItem'].forEach(id=>$(id).addEventListener('change',updateUpgradePreview));
 
-$('upgradeButton').addEventListener('click',async()=>{
+/* Карточка предмета для горизонтальной рулетки */
+function reelCard(item,extra=''){
+ const miss=Boolean(item.miss);
+ const image=item.image_url
+  ?`<img src="${safeText(item.image_url)}" alt="">`
+  :`<div class="reel-placeholder">🚘</div>`;
+ return `<div class="reel-item ${miss?'miss':''} ${extra}">
+ ${miss?'<div class="reel-placeholder">✕</div>':image}
+ <strong>${miss?'МИМО':safeText(item.name||'Машина')}</strong>
+ </div>`;
+}
+function renderIdleRoulette(){
+ const track=$('rouletteTrack');
+ if(!track)return;
+ const items=catalog.length?catalog.slice(0,8):[];
+ track.innerHTML=items.map(i=>reelCard(i)).join('');
+ track.style.transition='none';
+ track.style.transform='translateX(0px)';
+}
+function makeReelSequence(winner){
+ const pool=catalog.length?catalog:[];
+ const sequence=[];
+ for(let i=0;i<48;i++){
+  const item=pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+  sequence.push(item||{name:'Машина'});
+ }
+ // Выигрышный предмет ставится в заранее известную позицию.
+ sequence[42]=winner||{name:'МИМО',miss:true};
+ return sequence;
+}
+function spinWheel(won,targetId,targetName){
+ return new Promise((resolve,reject)=>{
+  const track=$('rouletteTrack');
+  const windowEl=$('rouletteWindow');
+  const card=$('rouletteCard');
+  const target=catalog.find(x=>String(x.id)===String(targetId));
+  const winner=won?(target||{id:targetId,name:targetName||'Выигрыш'}):{name:'МИМО',miss:true};
+  const sequence=makeReelSequence(winner);
+  const winnerIndex=42;
+  track.innerHTML=sequence.map((item,index)=>reelCard(item,index===winnerIndex?'winner':'')).join('');
+  track.style.transition='none';
+  track.style.transform='translateX(0px)';
+  void track.offsetWidth;
+
+  const cards=track.querySelectorAll('.reel-item');
+  const winningCard=cards[winnerIndex];
+  if(!winningCard){reject(new Error('Не удалось построить рулетку'));return;}
+
+  const windowWidth=windowEl.clientWidth;
+  const cardCenter=winningCard.offsetLeft+winningCard.offsetWidth/2;
+  const destination=cardCenter-windowWidth/2;
+
+  card.classList.add('spinning');
+  $('wheelCaption').textContent='Рулетка вращается...';
+  const finish=()=>{
+   card.classList.remove('spinning');
+   $('wheelCaption').textContent=won
+    ?`Выпало: ${winner.name||targetName||'машина'}`
+    :'Неудача — ставка сгорела';
+   resolve();
+  };
+  track.addEventListener('transitionend',finish,{once:true});
+  track.style.transition='transform 6.5s cubic-bezier(.08,.72,.08,1)';
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   track.style.transform=`translateX(${-destination}px)`;
+  }));
+  setTimeout(()=>{
+   if(card.classList.contains('spinning'))finish();
+  },7000);
+ });
+}
+  $('upgradeButton').addEventListener('click',async()=>{
  if(wheelBusy)return;
+
  const stake=currentStakeValue();
  const inventoryId=stakeMode==='car'?$('sourceItem').value:null;
  const target=getChosenTarget(stake);
  const result=$('upgradeResult');
- result.textContent='';result.className='result';
+
+ result.textContent='';
+ result.className='result';
 
  if(stakeMode==='car'&&!inventoryId)return showMessage('Выбери машину для ставки');
  if(stakeMode==='virts'&&(!Number.isSafeInteger(stake)||stake<=0))return showMessage('Укажи корректную сумму виртов');
  if(!target)return showMessage('Не удалось подобрать целевую машину');
+
  if(stakeMode==='car'){
   const source=inventory.find(x=>x.id===inventoryId);
   if(source?.item_id===target.id)return showMessage('Нельзя улучшить машину в саму себя');
@@ -452,7 +481,6 @@ $('upgradeButton').addEventListener('click',async()=>{
  wheelBusy=true;
  $('upgradeButton').disabled=true;
  $('upgradeButton').textContent='ПОДГОТОВКА...';
- $('wheelLabel').textContent='READY';
  $('wheelCaption').textContent='Ожидаем результат сервера...';
 
  try{
@@ -467,12 +495,14 @@ $('upgradeButton').addEventListener('click',async()=>{
   const actualChance=Number(data.chance??chance);
   const won=Boolean(data.won);
   const resultTargetId=data.target_id||target.id;
+  const resultTargetName=data.target_name||target.name;
 
   $('upgradeButton').textContent='ВРАЩЕНИЕ...';
-  await spinWheel(won,resultTargetId);
+
+  await spinWheel(won,resultTargetId,resultTargetName);
 
   if(won){
-   result.textContent=`🎉 УСПЕХ! Получена машина: ${data.target_name||target.name}. Шанс был ${actualChance}%.`;
+   result.textContent=`🎉 УСПЕХ! Получена машина: ${resultTargetName}. Шанс был ${actualChance}%.`;
    result.classList.add('success');
   }else{
    result.textContent=`Неудача. Ставка сгорела. Шанс успеха был ${actualChance}%.`;
@@ -484,7 +514,6 @@ $('upgradeButton').addEventListener('click',async()=>{
  }catch(e){
   result.textContent=e.message;
   result.classList.add('fail');
-  $('wheelLabel').textContent='ERROR';
   $('wheelCaption').textContent='Ошибка апгрейда';
  }finally{
   wheelBusy=false;
@@ -514,7 +543,9 @@ $('buyCurrency').addEventListener('click',async()=>{
 
 async function loadWithdrawals(){
  try{
-  const d=await api('/api/withdrawals');withdrawals=d.withdrawals||[];renderWithdrawals();
+  const d=await api('/api/withdrawals');
+  withdrawals=d.withdrawals||[];
+  renderWithdrawals();
  }catch(e){showMessage(e.message);}
 }
 function renderWithdrawals(){
@@ -529,11 +560,15 @@ $('withdrawButton').addEventListener('click',async()=>{
   const gameNickname=$('withdrawNickname').value.trim();
   const gameBankAccount=$('withdrawBank').value.trim();
   const gameServer=$('withdrawServer').value.trim();
+
   if(!Number.isSafeInteger(amount)||amount<=0)throw new Error('Укажи корректную сумму');
   if(!gameNickname||!gameBankAccount||!gameServer)throw new Error('Заполни все поля');
+
   await api('/api/create-withdrawal',{amount,gameNickname,gameBankAccount,gameServer});
   showMessage('Заявка отправлена администратору!');
-  $('withdrawAmount').value='';await loadWithdrawals();await loadBalance();
+  $('withdrawAmount').value='';
+  await loadWithdrawals();
+  await loadBalance();
  }catch(e){showMessage(e.message);}
 });
 
@@ -543,64 +578,90 @@ async function loadAdmin(){
  try{
   const d=await api('/api/admin/data');
   catalog=d.items||[];
+
   $('adminCatalog').innerHTML=catalog.map(i=>`
    <div class="item"><div class="item-info"><strong>${safeText(i.name)}</strong>
    <div class="muted">ID: ${safeText(i.id)} · Цена: ${money(i.price)} вирт.</div></div>
    <button class="small" onclick="editAdminItem('${safeText(i.id)}')">ИЗМЕНИТЬ</button></div>
   `).join('')||'<div class="muted">Машин нет</div>';
+
   $('adminOrders').innerHTML=(d.orders||[]).map(o=>`
    <div class="notice">Заказ #${safeText(o.id)} · ${safeText(o.order_type)} · ${safeText(o.status)}
    <br>Игрок: ${safeText(o.telegram_user_id)}<br>Сумма: ${money(o.amount)}</div>
   `).join('')||'<div class="muted">Заказов нет</div>';
+
   $('adminWithdrawals').innerHTML=(d.withdrawals||[]).map(i=>`
    <div class="notice">${money(i.amount)} виртов · ${safeText(i.status)}
    <br>Игрок: ${safeText(i.telegram_id)}
    <br>Ник: ${safeText(i.game_nickname)}
    <br>Сервер: ${safeText(i.game_server)}</div>
   `).join('')||'<div class="muted">Заявок нет</div>';
+
   $('adminInventory').innerHTML=(d.inventory||[]).map(i=>`
    <div class="notice">Игрок: ${safeText(i.telegram_id)}
    <br>Машина: ${safeText(i.item_catalog?.name||i.item_id)}</div>
   `).join('')||'<div class="muted">Инвентарь пуст</div>';
+
   renderGrantOptions();
   $('balanceValue').textContent='∞';
  }catch(e){showMessage(e.message);}
 }
 window.editAdminItem=function(id){
- const i=catalog.find(x=>x.id===id);if(!i)return;
- $('adminItemId').value=i.id;$('adminItemName').value=i.name||'';
- $('adminItemImage').value=i.image_url||'';$('adminItemPrice').value=i.price||'';
+ const i=catalog.find(x=>x.id===id);
+ if(!i)return;
+
+ $('adminItemId').value=i.id;
+ $('adminItemName').value=i.name||'';
+ $('adminItemImage').value=i.image_url||'';
+ $('adminItemPrice').value=i.price||'';
+
  showMessage('Данные машины загружены в форму');
  window.scrollTo({top:0,behavior:'smooth'});
 };
 $('saveItem').addEventListener('click',async()=>{
  try{
   if(!isAdmin)throw new Error('Нет доступа');
+
   const item={
    id:$('adminItemId').value.trim(),
    name:$('adminItemName').value.trim(),
    image_url:$('adminItemImage').value.trim(),
    price:Number($('adminItemPrice').value)
   };
-  if(!item.id||!item.name||!Number.isSafeInteger(item.price)||item.price<=0)throw new Error('Заполни ID, название и корректную цену');
+
+  if(!item.id||!item.name||!Number.isSafeInteger(item.price)||item.price<=0)
+   throw new Error('Заполни ID, название и корректную цену');
+
   await api('/api/admin/save-item',item);
-  showMessage('Машина сохранена!');await loadCatalog();await loadAdmin();
+  showMessage('Машина сохранена!');
+  await loadCatalog();
+  await loadAdmin();
  }catch(e){showMessage(e.message);}
 });
 $('grantItem').addEventListener('click',async()=>{
  try{
   if(!isAdmin)throw new Error('Нет доступа');
-  const telegramId=Number($('grantTelegramId').value),itemId=$('grantItemId').value;
+
+  const telegramId=Number($('grantTelegramId').value);
+  const itemId=$('grantItemId').value;
+
   if(!telegramId||!itemId)throw new Error('Укажи Telegram ID и машину');
+
   await api('/api/admin/grant-item',{telegramId,itemId});
-  showMessage('Машина выдана игроку!');$('grantTelegramId').value='';await loadAdmin();
+  showMessage('Машина выдана игроку!');
+  $('grantTelegramId').value='';
+  await loadAdmin();
  }catch(e){showMessage(e.message);}
 });
 $('refreshAdmin').addEventListener('click',loadAdmin);
 
 setupCurrencyPackages();
+
 if(!initData)showMessage('Открой BLACKGRADER через Telegram-бота');
-loadCatalog();loadInventory();loadBalance();
+
+loadCatalog();
+loadInventory();
+loadBalance();
 </script>
 </body>
 </html>
