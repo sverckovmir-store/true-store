@@ -117,73 +117,27 @@ bot.onText(/\/start/, async (msg) => {
   });
 });
 
-// Каталог магазина
+// Магазин автомобилей отключён.
+// Каталог автомобилей остаётся доступен администратору
+// через /api/admin/data для управления и выдачи.
 app.post('/api/catalog', async (req, res) => {
   try {
     getUser(req);
-
-    const { data, error } = await db
-      .from('item_catalog')
-      .select('id,name,price,image_url,sell_price')
-      .gt('price', 0)
-      .order('price', { ascending: true });
-
-    if (error) throw error;
-
-    res.json({ items: data || [] });
+    res.json({ items: [] });
   } catch (e) {
     sendError(res, e, 'Не удалось загрузить каталог');
   }
 });
 
-// Призы низкой рулетки
-app.post('/api/roulette/low/prizes', async (req, res) => {
-  try {
-    getUser(req);
-
-    const { data, error } = await db
-      .from('item_catalog')
-      .select('id,name,image_url,sell_price,roulette_chance')
-      .eq('roulette_tier', 'low')
-      .gt('roulette_chance', 0)
-      .order('id');
-
-    if (error) throw error;
-
-    const prizes = data || [];
-    const total = prizes.reduce(
-      (sum, item) => sum + Number(item.roulette_chance || 0),
-      0
-    );
-
-    if (prizes.length !== 7 || Math.abs(total - 100) > 0.01) {
-      throw new Error('Шансы рулетки настроены неправильно');
-    }
-
-    res.json({ items: prizes });
-  } catch (e) {
-    sendError(res, e, 'Не удалось загрузить призы рулетки');
-  }
-});
-
-// Покупка машины за игровые вирты
+// Покупка автомобилей полностью отключена на сервере.
 app.post('/api/create-item-order', async (req, res) => {
   try {
-    const user = getUser(req);
-    const itemId = String(req.body.itemId || '');
-
-    if (!itemId) throw new Error('Не выбрана машина');
-
-    const { data, error } = await db.rpc('buy_catalog_item_v2', {
-      p_telegram_id: user.id,
-      p_item_id: itemId
+    getUser(req);
+    return res.status(403).json({
+      error: 'Покупка машин отключена. Машины доступны через рулетки.'
     });
-
-    if (error) throw error;
-
-    res.json(data || { ok: true });
   } catch (e) {
-    sendError(res, e, 'Не удалось купить машину');
+    sendError(res, e, 'Покупка машин отключена');
   }
 });
 
@@ -234,10 +188,7 @@ app.post('/api/sell-item', async (req, res) => {
   try {
     const user = getUser(req);
     const inventoryId = String(req.body.inventoryId || '').trim();
-console.log('SELL DEBUG:', JSON.stringify({
-  inventoryId,
-  valid: validUuid(inventoryId)
-}));
+
     if (!validUuid(inventoryId)) {
       throw new Error('Неверная машина для продажи');
     }
@@ -255,6 +206,104 @@ console.log('SELL DEBUG:', JSON.stringify({
     res.json(data || { ok: true });
   } catch (e) {
     sendError(res, e, 'Не удалось продать машину');
+  }
+});
+
+// Призы LOW-рулетки
+app.post('/api/roulette/low/prizes', async (req, res) => {
+  try {
+    getUser(req);
+
+    const { data, error } = await db
+      .from('item_catalog')
+      .select('id,name,image_url,sell_price,roulette_chance')
+      .eq('roulette_tier', 'low')
+      .gt('roulette_chance', 0)
+      .order('id');
+
+    if (error) throw error;
+
+    const prizes = data || [];
+    const total = prizes.reduce(
+      (sum, item) => sum + Number(item.roulette_chance || 0),
+      0
+    );
+
+    if (prizes.length !== 7 || Math.abs(total - 100) > 0.01) {
+      throw new Error('Шансы рулетки настроены неправильно');
+    }
+
+    res.json({ items: prizes });
+  } catch (e) {
+    sendError(res, e, 'Не удалось загрузить призы рулетки');
+  }
+});
+
+// Статус бесплатного кейса и список призов
+app.post('/api/roulette/free/prizes', async (req, res) => {
+  try {
+    const user = getUser(req);
+
+    const [prizesResult, spinResult] = await Promise.all([
+      db.from('free_roulette_prizes')
+        .select('id,name,image_url,chance,prize_type,item_id,reward_amount')
+        .order('id'),
+      db.from('free_roulette_spins')
+        .select('telegram_id')
+        .eq('telegram_id', user.id)
+        .maybeSingle()
+    ]);
+
+    if (prizesResult.error) throw prizesResult.error;
+    if (spinResult.error) throw spinResult.error;
+
+    const prizes = prizesResult.data || [];
+    const total = prizes.reduce(
+      (sum, prize) => sum + Number(prize.chance || 0),
+      0
+    );
+
+    if (prizes.length !== 8 || Math.abs(total - 100) > 0.01) {
+      throw new Error('Призы бесплатного кейса настроены неправильно');
+    }
+
+    res.json({
+      items: prizes,
+      used: Boolean(spinResult.data)
+    });
+  } catch (e) {
+    sendError(res, e, 'Не удалось загрузить бесплатный кейс');
+  }
+});
+
+// Открытие бесплатного кейса.
+// Повторная попытка блокируется SQL-функцией.
+app.post('/api/roulette/free/spin', async (req, res) => {
+  try {
+    const user = getUser(req);
+
+    const { data, error } = await db.rpc('spin_free_roulette', {
+      p_telegram_id: Number(user.id)
+    });
+
+    if (error) throw error;
+
+    if (data?.already_used) {
+      return res.status(409).json({
+        error: 'Бесплатный кейс уже использован',
+        already_used: true
+      });
+    }
+
+    if (!data?.ok) {
+      return res.status(400).json({
+        error: data?.error || 'Не удалось открыть бесплатный кейс'
+      });
+    }
+
+    res.json(data);
+  } catch (e) {
+    sendError(res, e, 'Не удалось открыть бесплатный кейс');
   }
 });
 
@@ -301,7 +350,7 @@ app.post('/api/admin/data', async (req, res) => {
   }
 });
 
-// Сохранение машины без перезаписи цены продажи и шансов
+// Сохранение машины администратором
 app.post('/api/admin/save-item', async (req, res) => {
   try {
     const user = getUser(req);
@@ -341,7 +390,7 @@ app.post('/api/admin/save-item', async (req, res) => {
   }
 });
 
-// Выдача машины игроку
+// Выдача машины игроку администратором
 app.post('/api/admin/grant-item', async (req, res) => {
   try {
     const user = getUser(req);
@@ -427,20 +476,15 @@ app.post('/api/withdrawals', async (req, res) => {
   }
 });
 
-// Покупка виртов за Telegram Stars
+// Покупка виртов за Telegram Stars.
+// Игровой ник и банковский счёт больше не требуются.
 app.post('/api/create-order', async (req, res) => {
   try {
     const user = getUser(req);
     const amount = Number(req.body.amount);
-    const nickname = String(req.body.gameNickname || '').trim();
-    const bankAccount = String(req.body.gameBankAccount || '').trim();
 
     if (!CURRENCY_PACKAGES.includes(amount)) {
       throw new Error('Выбери доступный пакет');
-    }
-
-    if (!nickname || !bankAccount) {
-      throw new Error('Заполни игровой ник и игровой банковский счёт');
     }
 
     const stars = calculateStars(amount);
@@ -452,8 +496,8 @@ app.post('/api/create-order', async (req, res) => {
         amount,
         package_amount: amount,
         stars_price: stars,
-        game_nickname: nickname,
-        game_bank_account: bankAccount,
+        game_nickname: null,
+        game_bank_account: null,
         order_type: 'currency',
         status: 'pending'
       })
@@ -547,7 +591,6 @@ bot.on('message', async (msg) => {
 
     const orderId = Number(match[1]);
 
-    // Проверяем заказ и его владельца
     const { data: order, error: findError } = await db
       .from('orders')
       .select('*')
@@ -559,7 +602,6 @@ bot.on('message', async (msg) => {
     if (findError) throw findError;
     if (!order) throw new Error('Заказ не найден');
 
-    // Проверяем фактическую оплату
     const expectedStars = calculateStars(Number(order.amount));
 
     if (
@@ -581,7 +623,6 @@ bot.on('message', async (msg) => {
       throw new Error('Заказ не ожидает оплаты');
     }
 
-    // Атомарно отмечаем заказ оплаченным и начисляем вирты
     const { data: result, error: processError } = await db.rpc(
       'process_stars_order',
       {
@@ -605,7 +646,6 @@ bot.on('message', async (msg) => {
       return;
     }
 
-    // Уведомляем покупателя
     await bot.sendMessage(
       msg.chat.id,
       `🎉 Оплата прошла успешно!\n\n` +
@@ -614,15 +654,12 @@ bot.on('message', async (msg) => {
       `Вирты уже поступили на твой баланс BLACKGRADER!`
     );
 
-    // Уведомляем администратора
     await bot.sendMessage(
       ADMIN_ID,
       `💰 Новая успешная покупка\n\n` +
       `Игрок: ${msg.from.id}\n` +
       `Оплачено: ${payment.total_amount} ⭐\n` +
       `Начислено: ${formatNumber(result.credited)} виртов\n` +
-      `Ник: ${order.game_nickname}\n` +
-      `Игровой счёт: ${order.game_bank_account}\n` +
       `Заказ: ${orderId}`
     );
 
@@ -685,4 +722,3 @@ app.listen(PORT, () => {
 process.on('unhandledRejection', (error) => {
   console.error('Unhandled rejection:', error);
 });
-
