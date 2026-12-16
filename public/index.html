@@ -187,7 +187,7 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
 <div id="message"></div>
 
 <script>
-  const tg = window.Telegram?.WebApp;
+const tg = window.Telegram?.WebApp;
 if (tg) { tg.ready(); tg.expand(); }
 
 const initData = tg?.initData || '';
@@ -200,6 +200,7 @@ let inventory = [];
 let withdrawals = [];
 let lowPrizes = [];
 let wheelBusy = false;
+const sellingItems = new Set();
 
 function showMessage(text) {
   const box = $('message');
@@ -349,9 +350,12 @@ function renderInventory() {
                 Продажа: ${money(sellPrice)} вирт.
               </div>
             </div>
-            <button class="sell-button"
-              ${sellPrice <= 0 ? 'disabled' : ''}
-              onclick="sellItem('${safeText(i.id)}','${safeText(i.name || i.item_id)}')">
+            <button
+              type="button"
+              class="sell-button"
+              data-sell-id="${safeText(i.id)}"
+              data-sell-name="${safeText(i.name || i.item_id)}"
+              ${sellPrice <= 0 ? 'disabled' : ''}>
               ПРОДАТЬ
             </button>
           </div>
@@ -359,6 +363,17 @@ function renderInventory() {
       }).join('')
     : '<div class="notice">Инвентарь пуст. Купи машину в магазине или выиграй в рулетке.</div>';
 }
+
+/* Обработчик продажи — работает и после перерисовки инвентаря */
+$('inventoryList').addEventListener('click', event => {
+  const button = event.target.closest('[data-sell-id]');
+  if (!button || button.disabled) return;
+
+  const inventoryId = button.dataset.sellId;
+  const name = button.dataset.sellName || 'машину';
+
+  window.sellItem(inventoryId, name);
+});
 
 window.buyItem = async function(itemId) {
   try {
@@ -376,23 +391,47 @@ window.buyItem = async function(itemId) {
   }
 };
 
+/* Продажа машины */
 window.sellItem = async function(inventoryId, name) {
-  if (!confirm(`Продать машину «${name}»? Отменить продажу будет нельзя.`)) {
-    return;
-  }
+  if (!inventoryId || sellingItems.has(inventoryId)) return;
 
-  try {
-    const d = await api('/api/sell-item', { inventoryId });
+  const performSale = async confirmed => {
+    if (!confirmed) return;
+    if (sellingItems.has(inventoryId)) return;
 
-    showMessage(d.message || 'Машина продана! Вирты зачислены.');
-    await Promise.all([loadInventory(), loadBalance()]);
-  } catch (e) {
-    showMessage(e.message);
+    sellingItems.add(inventoryId);
+    showMessage('Продаём машину...');
+
+    try {
+      const d = await api('/api/sell-item', { inventoryId });
+
+      showMessage(d.message || 'Машина продана! Вирты зачислены.');
+
+      await Promise.all([
+        loadInventory(),
+        loadBalance()
+      ]);
+    } catch (e) {
+      showMessage('Ошибка продажи: ' + e.message);
+    } finally {
+      sellingItems.delete(inventoryId);
+    }
+  };
+
+  if (tg && typeof tg.showConfirm === 'function') {
+    tg.showConfirm(
+      `Продать машину «${name}»? Отменить продажу будет нельзя.`,
+      confirmed => { performSale(confirmed); }
+    );
+  } else {
+    await performSale(
+      window.confirm(`Продать машину «${name}»? Отменить продажу будет нельзя.`)
+    );
   }
 };
 
 /* Карточки горизонтальной рулетки */
-function reelCard(item, extra = '') {
+  function reelCard(item, extra = '') {
   const miss = Boolean(item.miss);
   const image = item.image_url
     ? `<img src="${safeText(item.image_url)}" alt="">`
@@ -523,46 +562,57 @@ async function loadLowPrizes() {
 $('lowRouletteButton').addEventListener('click', async () => {
   if (wheelBusy) return;
 
-  if (!confirm(
-    'Запустить низкую рулетку за 200 000 виртов?\n\n' +
-    'Результат случайный. Стоимость продажи приза может быть ниже ставки.'
-  )) return;
+  const startRoulette = async confirmed => {
+    if (!confirmed || wheelBusy) return;
 
-  wheelBusy = true;
-  $('lowRouletteButton').disabled = true;
-  $('lowRouletteButton').textContent = 'РУЛЕТКА ВРАЩАЕТСЯ...';
-  $('rouletteResult').textContent = '';
-  $('rouletteResult').className = 'result';
+    wheelBusy = true;
+    $('lowRouletteButton').disabled = true;
+    $('lowRouletteButton').textContent = 'РУЛЕТКА ВРАЩАЕТСЯ...';
+    $('rouletteResult').textContent = '';
+    $('rouletteResult').className = 'result';
 
-  try {
-    const result = await api('/api/roulette/low/spin');
+    try {
+      const result = await api('/api/roulette/low/spin');
 
-    if (!result.ok) {
-      throw new Error(result.error || 'Не удалось запустить рулетку');
+      if (!result.ok) {
+        throw new Error(result.error || 'Не удалось запустить рулетку');
+      }
+
+      await spinWheel(
+        true,
+        result.item_id,
+        result.item_name
+      );
+
+      $('rouletteResult').textContent =
+        `🎉 Выпало: ${result.item_name}! Машина добавлена в инвентарь.`;
+      $('rouletteResult').classList.add('success');
+
+      await Promise.all([
+        loadBalance(),
+        loadInventory()
+      ]);
+    } catch (e) {
+      $('rouletteResult').textContent = e.message;
+      $('rouletteResult').classList.add('fail');
+      $('wheelCaption').textContent = 'Не удалось запустить рулетку';
+    } finally {
+      wheelBusy = false;
+      $('lowRouletteButton').disabled = false;
+      $('lowRouletteButton').textContent = 'ЗАПУСТИТЬ — 200 000 ВИРТОВ';
     }
+  };
 
-    await spinWheel(
-      true,
-      result.item_id,
-      result.item_name
-    );
+  const question =
+    'Запустить низкую рулетку за 200 000 виртов?\n\n' +
+    'Результат случайный. Стоимость продажи приза может быть ниже ставки.';
 
-    $('rouletteResult').textContent =
-      `🎉 Выпало: ${result.item_name}! Машина добавлена в инвентарь.`;
-    $('rouletteResult').classList.add('success');
-
-    await Promise.all([
-      loadBalance(),
-      loadInventory()
-    ]);
-  } catch (e) {
-    $('rouletteResult').textContent = e.message;
-    $('rouletteResult').classList.add('fail');
-    $('wheelCaption').textContent = 'Не удалось запустить рулетку';
-  } finally {
-    wheelBusy = false;
-    $('lowRouletteButton').disabled = false;
-    $('lowRouletteButton').textContent = 'ЗАПУСТИТЬ — 200 000 ВИРТОВ';
+  if (tg && typeof tg.showConfirm === 'function') {
+    tg.showConfirm(question, confirmed => {
+      startRoulette(confirmed);
+    });
+  } else {
+    await startRoulette(window.confirm(question));
   }
 });
 
@@ -785,4 +835,3 @@ loadLowPrizes();
 </script>
 </body>
 </html>
-  
