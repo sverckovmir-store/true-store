@@ -41,8 +41,6 @@ label{font-size:12px;color:#aaa}
 hr{border:0;border-top:1px solid #333;margin:15px 0}
 #message{position:fixed;left:12px;right:12px;bottom:15px;background:#292929;padding:13px;border-radius:12px;text-align:center;display:none;z-index:20;box-shadow:0 4px 20px #000}
 .admin-tag,.vip{color:var(--gold);font-weight:bold}
-
-/* Горизонтальная рулетка — исходный стиль */
 .roulette-card{margin:15px 0 12px;padding:15px 0 13px;background:linear-gradient(180deg,#1b1915,#101010);border:1px solid #514329;border-radius:16px;overflow:hidden}
 .roulette-heading{text-align:center;color:#c5a75d;font-size:11px;font-weight:bold;letter-spacing:2px;margin:0 12px 14px}
 .roulette-window{height:150px;position:relative;overflow:hidden;background:linear-gradient(180deg,#100f0d,#1b1915 50%,#100f0d);border-top:1px solid #453820;border-bottom:1px solid #453820}
@@ -91,7 +89,6 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
     <div style="font-size:27px;font-weight:bold;color:var(--gold);margin:7px 0">200 000 виртов</div>
     <div class="muted">После запуска случайным образом выбирается одна из семи машин. Шансы указаны для одного запуска.</div>
   </div>
-
   <div class="roulette-card" id="rouletteCard">
     <div class="roulette-heading">BLACKGRADER · LOW ROULETTE</div>
     <div class="roulette-window" id="rouletteWindow">
@@ -100,10 +97,8 @@ hr{border:0;border-top:1px solid #333;margin:15px 0}
     </div>
     <div class="roulette-caption" id="wheelCaption">Нажми кнопку, чтобы запустить рулетку</div>
   </div>
-
   <button class="go" id="lowRouletteButton">ЗАПУСТИТЬ — 200 000 ВИРТОВ</button>
   <div id="rouletteResult" class="result"></div>
-
   <div class="card">
     <h3>Машины и шансы</h3>
     <div id="rouletteOdds">
@@ -280,12 +275,13 @@ async function loadBalance() {
   }
 }
 
+/* ИСПРАВЛЕНО: ID инвентаря сохраняется после данных каталога */
 function normalizeInventory(rows) {
   return (rows || []).map(r => ({
+    ...(r.item_catalog || {}),
     id: r.id,
     item_id: r.item_id,
-    created_at: r.created_at,
-    ...(r.item_catalog || {})
+    created_at: r.created_at
   }));
 }
 
@@ -364,7 +360,7 @@ function renderInventory() {
     : '<div class="notice">Инвентарь пуст. Купи машину в магазине или выиграй в рулетке.</div>';
 }
 
-/* Обработчик продажи — работает и после перерисовки инвентаря */
+/* Обработчик продажи */
 $('inventoryList').addEventListener('click', event => {
   const button = event.target.closest('[data-sell-id]');
   if (!button || button.disabled) return;
@@ -396,21 +392,16 @@ window.sellItem = async function(inventoryId, name) {
   if (!inventoryId || sellingItems.has(inventoryId)) return;
 
   const performSale = async confirmed => {
-    if (!confirmed) return;
-    if (sellingItems.has(inventoryId)) return;
+    if (!confirmed || sellingItems.has(inventoryId)) return;
 
     sellingItems.add(inventoryId);
     showMessage('Продаём машину...');
 
     try {
       const d = await api('/api/sell-item', { inventoryId });
-
       showMessage(d.message || 'Машина продана! Вирты зачислены.');
 
-      await Promise.all([
-        loadInventory(),
-        loadBalance()
-      ]);
+      await Promise.all([loadInventory(), loadBalance()]);
     } catch (e) {
       showMessage('Ошибка продажи: ' + e.message);
     } finally {
@@ -431,7 +422,7 @@ window.sellItem = async function(inventoryId, name) {
 };
 
 /* Карточки горизонтальной рулетки */
-  function reelCard(item, extra = '') {
+function reelCard(item, extra = '') {
   const miss = Boolean(item.miss);
   const image = item.image_url
     ? `<img src="${safeText(item.image_url)}" alt="">`
@@ -526,7 +517,6 @@ function spinWheel(won, targetId, targetName) {
     };
 
     track.addEventListener('transitionend', finish, { once: true });
-
     track.style.transition = 'transform 6.5s cubic-bezier(.08,.72,.08,1)';
 
     requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -536,7 +526,6 @@ function spinWheel(won, targetId, targetName) {
     setTimeout(finish, 7000);
   });
 }
-
 /* Загрузка списка призов и шансов */
 async function loadLowPrizes() {
   try {
@@ -835,3 +824,4 @@ loadLowPrizes();
 </script>
 </body>
 </html>
+  
