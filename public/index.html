@@ -520,24 +520,15 @@ function spinWheel(won, targetId, targetName) {
     setTimeout(finish, 7000);
   });
 }
-/* Загрузка списка призов и шансов */
+/* Загрузка списка призов — исправлено: блок шансов больше не используется */
 async function loadLowPrizes() {
   try {
     const d = await api('/api/roulette/low/prizes');
     lowPrizes = d.items || [];
 
     renderIdleRoulette();
-
-    $('rouletteOdds').innerHTML = lowPrizes.map(i => `
-      <div class="odds-row">
-        <span>${safeText(i.name)}</span>
-        <strong>${Number(i.roulette_chance)}%</strong>
-      </div>
-    `).join('') || '<div class="muted">Призы пока не настроены.</div>';
   } catch (e) {
     showMessage(e.message);
-    $('rouletteOdds').innerHTML =
-      '<div class="muted">Не удалось загрузить список призов.</div>';
   }
 }
 
