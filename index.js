@@ -233,8 +233,11 @@ app.post('/api/inventory', async (req, res) => {
 app.post('/api/sell-item', async (req, res) => {
   try {
     const user = getUser(req);
-    const inventoryId = String(req.body.inventoryId || '');
-
+    const inventoryId = String(req.body.inventoryId || '').trim();
+console.log('SELL DEBUG:', JSON.stringify({
+  inventoryId,
+  valid: validUuid(inventoryId)
+}));
     if (!validUuid(inventoryId)) {
       throw new Error('Неверная машина для продажи');
     }
