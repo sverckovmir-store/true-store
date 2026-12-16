@@ -365,6 +365,7 @@ app.post('/api/admin/grant-item', async (req, res) => {
     sendError(res, e, 'Не удалось выдать машину');
   }
 });
+
 // Создание заявки на вывод игровых виртов
 app.post('/api/create-withdrawal', async (req, res) => {
   try {
@@ -446,6 +447,8 @@ app.post('/api/create-order', async (req, res) => {
       .insert({
         telegram_user_id: String(user.id),
         amount,
+        package_amount: amount,
+        stars_price: stars,
         game_nickname: nickname,
         game_bank_account: bankAccount,
         order_type: 'currency',
@@ -471,7 +474,6 @@ app.post('/api/create-order', async (req, res) => {
     sendError(res, e, 'Не удалось создать заказ');
   }
 });
-
 // Проверка оплаты Telegram Stars
 bot.on('pre_checkout_query', async (query) => {
   try {
@@ -525,7 +527,7 @@ bot.on('pre_checkout_query', async (query) => {
   }
 });
 
-// Успешная оплата виртов
+// Успешная оплата виртов с автоматическим начислением
 bot.on('message', async (msg) => {
   if (!msg.successful_payment) return;
 
@@ -542,61 +544,105 @@ bot.on('message', async (msg) => {
 
     const orderId = Number(match[1]);
 
+    // Проверяем заказ и его владельца
     const { data: order, error: findError } = await db
       .from('orders')
       .select('*')
       .eq('id', orderId)
       .eq('telegram_user_id', String(msg.from.id))
       .eq('order_type', 'currency')
-      .eq('status', 'pending')
-      .single();
+      .maybeSingle();
 
-    if (findError || !order) {
-      throw new Error('Заказ не найден');
-    }
+    if (findError) throw findError;
+    if (!order) throw new Error('Заказ не найден');
+
+    // Проверяем фактическую оплату
+    const expectedStars = calculateStars(Number(order.amount));
 
     if (
       payment.currency !== 'XTR' ||
-      Number(payment.total_amount) !== calculateStars(Number(order.amount))
+      Number(payment.total_amount) !== expectedStars
     ) {
       throw new Error('Сумма платежа не совпадает');
     }
 
-    const { data: updated, error: updateError } = await db
-      .from('orders')
-      .update({
-        status: 'paid',
-        telegram_payment_charge_id: payment.telegram_payment_charge_id
-      })
-      .eq('id', orderId)
-      .eq('status', 'pending')
-      .select('id')
-      .maybeSingle();
+    if (order.status === 'paid') {
+      await bot.sendMessage(
+        msg.chat.id,
+        '✅ Этот заказ уже оплачен. Повторного начисления не будет.'
+      );
+      return;
+    }
 
-    if (updateError) throw updateError;
-    if (!updated) throw new Error('Заказ уже обработан');
+    if (order.status !== 'pending') {
+      throw new Error('Заказ не ожидает оплаты');
+    }
 
+    // Атомарно отмечаем заказ оплаченным и начисляем вирты
+    const { data: result, error: processError } = await db.rpc(
+      'process_stars_order',
+      {
+        p_order_id: orderId,
+        p_telegram_id: Number(msg.from.id),
+        p_charge_id: payment.telegram_payment_charge_id
+      }
+    );
+
+    if (processError) throw processError;
+
+    if (!result?.ok) {
+      throw new Error('Не удалось начислить вирты');
+    }
+
+    if (result.already_paid) {
+      await bot.sendMessage(
+        msg.chat.id,
+        '✅ Этот заказ уже обработан. Повторного начисления не будет.'
+      );
+      return;
+    }
+
+    // Уведомляем покупателя
     await bot.sendMessage(
       msg.chat.id,
-      '✅ Оплата прошла! Заказ отправлен администратору на обработку.'
+      `🎉 Оплата прошла успешно!\n\n` +
+      `⭐ Оплачено: ${payment.total_amount}\n` +
+      `💰 Начислено: ${formatNumber(result.credited)} виртов\n\n` +
+      `Вирты уже поступили на твой баланс BLACKGRADER!`
     );
 
+    // Уведомляем администратора
     await bot.sendMessage(
       ADMIN_ID,
-      `💰 Оплачен заказ\nИгрок: ${msg.from.id}\nСумма: ${formatNumber(order.amount)} виртов\nНик: ${order.game_nickname}\nИгровой счёт: ${order.game_bank_account}\nЗаказ: ${orderId}`
+      `💰 Новая успешная покупка\n\n` +
+      `Игрок: ${msg.from.id}\n` +
+      `Оплачено: ${payment.total_amount} ⭐\n` +
+      `Начислено: ${formatNumber(result.credited)} виртов\n` +
+      `Ник: ${order.game_nickname}\n` +
+      `Игровой счёт: ${order.game_bank_account}\n` +
+      `Заказ: ${orderId}`
     );
+
   } catch (e) {
     console.error('Payment processing error:', e.message);
 
     await bot.sendMessage(
       msg.chat.id,
-      'Оплата получена, но возникла ошибка обработки. Обратись в поддержку.'
+      '⚠️ Оплата получена, но возникла ошибка обработки. ' +
+      'Не оплачивай повторно. Обратись в поддержку.'
     );
 
-    await bot.sendMessage(
-      ADMIN_ID,
-      `⚠️ Ошибка обработки оплаты\nИгрок: ${msg.from.id}\nОшибка: ${e.message}`
-    );
+    try {
+      await bot.sendMessage(
+        ADMIN_ID,
+        `⚠️ Ошибка обработки оплаты\n` +
+        `Игрок: ${msg.from.id}\n` +
+        `Ошибка: ${e.message}\n` +
+        `Проверь заказ в Supabase.`
+      );
+    } catch (notifyError) {
+      console.error('Admin notification error:', notifyError.message);
+    }
   }
 });
 
@@ -636,3 +682,4 @@ app.listen(PORT, () => {
 process.on('unhandledRejection', (error) => {
   console.error('Unhandled rejection:', error);
 });
+
