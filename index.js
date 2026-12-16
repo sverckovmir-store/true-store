@@ -100,10 +100,23 @@ function validUuid(value) {
     .test(String(value || ''));
 }
 
+// Приветствие BLACKGRADER после команды /start
 bot.onText(/\/start/, async (msg) => {
   await bot.sendMessage(
     msg.chat.id,
-    '🖤 Добро пожаловать в TRUE STORE!\n\nМагазин BLACK RUSSIA.',
+    '🖤 BLACKGRADER\n\n' +
+    'Добро пожаловать в BLACKGRADER!\n\n' +
+    '🎰 Рулетки с шансами на ценные выигрыши.\n\n' +
+    '🚘 Возможность выиграть крутые автомобили.\n\n' +
+    '💰 Покупка игровых виртов за Telegram Stars.\n\n' +
+    '🎁 Бесплатный кейс для каждого игрока.\n\n' +
+    '💸 Вывести средства может абсолютно любой игрок!\n\n' +
+    'Мы стремимся к честной игре и прозрачным шансам. ' +
+    'Все вероятности выигрыша указаны в соответствии с настройками рулеток.\n\n' +
+    'Чтобы начать, нажми /start 👇\n\n' +
+    'Если команда /start не срабатывает, пожалуйста, ' +
+    'немного подожди и попробуй ещё раз.\n\n' +
+    '🖤 Добро пожаловать в BLACKGRADER!',
     { reply_markup: { remove_keyboard: true } }
   );
 
@@ -475,7 +488,6 @@ app.post('/api/withdrawals', async (req, res) => {
     sendError(res, e, 'Не удалось загрузить заявки');
   }
 });
-
 // Покупка виртов за Telegram Stars.
 // Игровой ник и банковский счёт больше не требуются.
 app.post('/api/create-order', async (req, res) => {
@@ -521,6 +533,7 @@ app.post('/api/create-order', async (req, res) => {
     sendError(res, e, 'Не удалось создать заказ');
   }
 });
+
 // Проверка оплаты Telegram Stars
 bot.on('pre_checkout_query', async (query) => {
   try {
