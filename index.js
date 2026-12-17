@@ -509,3 +509,271 @@ const PORT = process.env.PORT || 3000;
 app.listen(PORT, () => {
   console.log(`TRUE STORE запущен на порту ${PORT}`);
 });
+// Админка: список оплаченных и остальных заказов
+app.post('/api/admin/data', async (req, res) => {
+  const user = getUser(req);
+
+  if (!user || !requireAdmin(user)) {
+    return sendError(res, 'Нет доступа.', 403);
+  }
+
+  const { data, error } = await db
+    .from('orders')
+    .select(
+      'id, telegram_user_id, amount, stars_price, status, fulfillment_status, created_at, game_nickname, game_server, game_bank_account'
+    )
+    .eq('order_type', 'currency')
+    .order('created_at', { ascending: false })
+    .limit(100);
+
+  if (error) {
+    console.error('Ошибка админ-заказов:', error.message);
+    return sendError(res, 'Не удалось загрузить заказы.', 500);
+  }
+
+  res.json({ ok: true, orders: data || [] });
+});
+
+// Подтверждение фактической выдачи виртов администратором
+app.post('/api/admin/close-order', async (req, res) => {
+  const user = getUser(req);
+
+  if (!user || !requireAdmin(user)) {
+    return sendError(res, 'Нет доступа.', 403);
+  }
+
+  const orderId = Number(req.body?.orderId);
+
+  if (!Number.isSafeInteger(orderId) || orderId <= 0) {
+    return sendError(res, 'Некорректный номер заказа.');
+  }
+
+  // Закрыть можно только оплаченный заказ, который ещё ожидает выдачи.
+  // Условное обновление не позволяет закрыть его повторно.
+  const { data, error } = await db
+    .from('orders')
+    .update({ fulfillment_status: 'closed' })
+    .eq('id', orderId)
+    .eq('order_type', 'currency')
+    .eq('status', 'paid')
+    .eq('fulfillment_status', 'waiting')
+    .select('id')
+    .maybeSingle();
+
+  if (error) {
+    console.error('Ошибка закрытия заказа:', error.message);
+    return sendError(res, 'Не удалось подтвердить выдачу.', 500);
+  }
+
+  if (!data) {
+    return sendError(
+      res,
+      'Заказ не найден, ещё не оплачен или уже закрыт.'
+    );
+  }
+
+  // Уведомляем покупателя
+  const { data: order, error: readError } = await db
+    .from('orders')
+    .select('telegram_user_id, amount')
+    .eq('id', orderId)
+    .maybeSingle();
+
+  if (!readError && order?.telegram_user_id) {
+    try {
+      await bot.sendMessage(
+        Number(order.telegram_user_id),
+        '✅ Твой заказ закрыт!\n\n' +
+        `📦 Заказ №${orderId}\n` +
+        `💰 ${formatNumber(order.amount)} виртов\n\n` +
+        'Администратор подтвердил выдачу. Спасибо за покупку в TRUE STORE! 🖤'
+      );
+    } catch (error) {
+      // Статус уже закрыт. Ошибка уведомления не отменяет закрытие.
+      console.error('Не удалось уведомить покупателя:', error.message);
+    }
+  }
+
+  res.json({ ok: true });
+});
+
+// Проверка оплаты перед подтверждением Telegram
+bot.on('pre_checkout_query', async (query) => {
+  try {
+    const match = String(query.invoice_payload || '')
+      .match(/^ts_order_(\d+)_(\d+)$/);
+
+    if (!match) {
+      return bot.answerPreCheckoutQuery(query.id, false, {
+        error_message: 'Некорректный заказ.'
+      });
+    }
+
+    const orderId = Number(match[1]);
+    const telegramId = String(match[2]);
+
+    if (telegramId !== String(query.from.id)) {
+      return bot.answerPreCheckoutQuery(query.id, false, {
+        error_message: 'Заказ создан для другого аккаунта.'
+      });
+    }
+
+    const { data: order, error } = await db
+      .from('orders')
+      .select('id, telegram_user_id, amount, stars_price, status, order_type')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    const expectedStars = order ? calculateStars(order.amount) : null;
+
+    if (
+      error ||
+      !order ||
+      String(order.telegram_user_id) !== telegramId ||
+      order.order_type !== 'currency' ||
+      order.status !== 'pending' ||
+      !expectedStars ||
+      Number(order.stars_price) !== expectedStars ||
+      query.currency !== 'XTR' ||
+      Number(query.total_amount) !== expectedStars
+    ) {
+      return bot.answerPreCheckoutQuery(query.id, false, {
+        error_message: 'Не удалось подтвердить заказ. Создай новый.'
+      });
+    }
+
+    await bot.answerPreCheckoutQuery(query.id, true);
+  } catch (error) {
+    console.error('Ошибка pre-checkout:', error.message);
+
+    try {
+      await bot.answerPreCheckoutQuery(query.id, false, {
+        error_message: 'Временная ошибка. Попробуй позже.'
+      });
+    } catch (_) {}
+  }
+});
+
+// Автоматическое зачисление после успешной оплаты Stars
+bot.on('message', async (msg) => {
+  const payment = msg.successful_payment;
+  if (!payment) return;
+
+  try {
+    const match = String(payment.invoice_payload || '')
+      .match(/^ts_order_(\d+)_(\d+)$/);
+
+    if (!match) {
+      console.error('Неизвестный payload успешного платежа.');
+      return;
+    }
+
+    const orderId = Number(match[1]);
+    const telegramId = String(match[2]);
+
+    if (telegramId !== String(msg.from.id)) {
+      console.error('ID пользователя платежа не совпадает.');
+      return;
+    }
+
+    const { data: order, error } = await db
+      .from('orders')
+      .select('id, telegram_user_id, amount, stars_price, status, order_type')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    const expectedStars = order ? calculateStars(order.amount) : null;
+
+    if (
+      error ||
+      !order ||
+      String(order.telegram_user_id) !== telegramId ||
+      order.order_type !== 'currency' ||
+      !expectedStars ||
+      Number(order.stars_price) !== expectedStars ||
+      payment.currency !== 'XTR' ||
+      Number(payment.total_amount) !== expectedStars
+    ) {
+      console.error('Проверка успешного платежа не пройдена.');
+      return;
+    }
+
+    const { data: result, error: rpcError } = await db.rpc(
+      'process_stars_order',
+      {
+        p_order_id: orderId,
+        p_telegram_id: Number(telegramId),
+        p_charge_id: payment.telegram_payment_charge_id
+      }
+    );
+
+    if (rpcError) {
+      console.error('Ошибка зачисления:', rpcError.message);
+
+      await bot.sendMessage(
+        msg.chat.id,
+        `Оплата получена, но возникла ошибка обработки. Обратись в поддержку. Заказ №${orderId}.`
+      );
+      return;
+    }
+
+    if (!result?.ok) {
+      console.error('RPC не подтвердил зачисление:', result);
+
+      await bot.sendMessage(
+        msg.chat.id,
+        `Не удалось подтвердить зачисление. Обратись в поддержку. Заказ №${orderId}.`
+      );
+      return;
+    }
+
+    if (result.already_paid) {
+      await bot.sendMessage(
+        msg.chat.id,
+        `Заказ №${orderId} уже обработан. Повторного зачисления не требуется.`
+      );
+      return;
+    }
+
+    await bot.sendMessage(
+      msg.chat.id,
+      '✅ Оплата прошла успешно!\n\n' +
+      `📦 Заказ №${orderId}\n` +
+      `💰 ${formatNumber(result.credited || order.amount)} виртов\n\n` +
+      '⏳ Деньги скоро начислятся. Ожидай выдачи от администратора.\n' +
+      'Статус можно посмотреть в разделе «Мои заказы».'
+    );
+
+    const { data: details } = await db
+      .from('orders')
+      .select('game_nickname, game_server, game_bank_account')
+      .eq('id', orderId)
+      .maybeSingle();
+
+    await bot.sendMessage(
+      ADMIN_ID,
+      '🛒 НОВЫЙ ОПЛАЧЕННЫЙ ЗАКАЗ TRUE STORE\n\n' +
+      `📦 Заказ: №${orderId}\n` +
+      `🆔 Telegram ID: ${telegramId}\n` +
+      `💰 Сумма: ${formatNumber(order.amount)} виртов\n` +
+      `⭐ Оплата: ${expectedStars} Stars\n\n` +
+      `👤 Ник: ${details?.game_nickname || 'не указан'}\n` +
+      `🌐 Сервер: ${details?.game_server || 'не указан'}\n` +
+      `🏦 Банковский счёт: ${details?.game_bank_account || 'не указан'}\n\n` +
+      'Передай вирты покупателю, затем подтверди выдачу в админке сайта.'
+    );
+  } catch (error) {
+    console.error('Ошибка обработки оплаты:', error.message);
+  }
+});
+
+bot.on('polling_error', (error) => {
+  console.error('Telegram polling:', error.message);
+});
+
+const PORT = process.env.PORT || 3000;
+
+app.listen(PORT, () => {
+  console.log(`TRUE STORE запущен на порту ${PORT}`);
+});
+
