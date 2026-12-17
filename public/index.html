@@ -1,918 +1,850 @@
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-<title>BLACKGRADER</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
-<style>
-:root{--bg:#090909;--panel:#151515;--gold:#f2c14e;--text:#f5f5f5;--muted:#929292;--red:#e34c4c;--green:#42c982}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;padding:15px}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
-.logo{font-size:21px;font-weight:900;letter-spacing:1px}.logo span{color:var(--gold)}
-.balance{background:var(--panel);border:1px solid #333;border-radius:12px;padding:10px 12px;font-size:13px}
-.balance strong{color:var(--gold)}
-.tabs{display:flex;gap:7px;overflow-x:auto;padding-bottom:12px;margin-bottom:12px}
-.tab{border:1px solid #333;background:var(--panel);color:#aaa;border-radius:10px;padding:11px 13px;white-space:nowrap;font-weight:bold}
-.tab.active{color:#111;background:var(--gold);border-color:var(--gold)}
-.page{display:none}.page.active{display:block}
-.card{background:var(--panel);border:1px solid #292929;border-radius:15px;padding:15px;margin-bottom:12px}
-h2{font-size:19px;margin:5px 0 15px}h3{font-size:16px;margin:5px 0 12px}
-.muted{color:var(--muted);font-size:12px}.gold{color:var(--gold)}
-button{cursor:pointer;font-weight:bold;border:0;border-radius:10px;padding:12px}
-button:disabled{opacity:.45;cursor:not-allowed}
-.go{width:100%;color:#111;background:var(--gold);font-size:16px;padding:15px;margin-top:10px}
-.secondary{background:#292929;color:white;width:100%;margin-top:8px}
-input,select{width:100%;padding:13px;border:1px solid #383838;background:#101010;color:white;border-radius:10px;margin:6px 0 12px;font-size:14px}
-label{font-size:12px;color:#aaa}
-.item{display:flex;align-items:center;gap:12px;padding:11px;background:#202020;border-radius:12px;margin:8px 0}
-.item img{width:58px;height:58px;object-fit:cover;border-radius:9px;background:#333}
-.item-info{flex:1;min-width:0}.item-info strong{display:block;margin-bottom:5px}
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
-.product{background:#202020;border:1px solid #333;border-radius:12px;padding:10px;min-width:0}
-.product img{width:100%;height:105px;object-fit:cover;border-radius:8px;background:#333}
-.product strong{display:block;margin:8px 0 4px}
-.product button{width:100%;margin-top:8px;background:var(--gold);color:#111}
-.notice{padding:12px;background:#202020;border-radius:10px;font-size:13px;margin:10px 0}
-.result{text-align:center;font-size:17px;font-weight:bold;padding:15px}
-.success{color:var(--green)}.fail{color:var(--red)}
-.hidden{display:none!important}
-hr{border:0;border-top:1px solid #333;margin:15px 0}
-#message{position:fixed;left:12px;right:12px;bottom:15px;background:#292929;padding:13px;border-radius:12px;text-align:center;display:none;z-index:20;box-shadow:0 4px 20px #000}
-.admin-tag,.vip{color:var(--gold);font-weight:bold}
-.roulette-card{margin:15px 0 12px;padding:15px 0 13px;background:linear-gradient(180deg,#1b1915,#101010);border:1px solid #514329;border-radius:16px;overflow:hidden}
-.roulette-heading{text-align:center;color:#c5a75d;font-size:11px;font-weight:bold;letter-spacing:2px;margin:0 12px 14px}
-.roulette-window{height:150px;position:relative;overflow:hidden;background:linear-gradient(180deg,#100f0d,#1b1915 50%,#100f0d);border-top:1px solid #453820;border-bottom:1px solid #453820}
-.roulette-window:before,.roulette-window:after{content:"";position:absolute;top:0;bottom:0;width:38px;z-index:3;pointer-events:none}
-.roulette-window:before{left:0;background:linear-gradient(90deg,#100f0d,transparent)}
-.roulette-window:after{right:0;background:linear-gradient(270deg,#100f0d,transparent)}
-.roulette-pointer{position:absolute;z-index:5;left:50%;top:0;bottom:0;width:2px;background:var(--gold);transform:translateX(-50%);box-shadow:0 0 12px #f2c14e}
-.roulette-pointer:before{content:"";position:absolute;top:0;left:50%;transform:translateX(-50%);border-left:10px solid transparent;border-right:10px solid transparent;border-top:14px solid var(--gold)}
-.roulette-pointer:after{content:"";position:absolute;bottom:0;left:50%;transform:translateX(-50%);border-left:10px solid transparent;border-right:10px solid transparent;border-bottom:14px solid var(--gold)}
-.roulette-track{height:100%;display:flex;align-items:center;gap:9px;width:max-content;padding:0;transform:translateX(0);will-change:transform}
-.reel-item{width:105px;height:112px;flex:0 0 105px;border:1px solid #51452e;border-radius:10px;background:linear-gradient(145deg,#30291e,#171717);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:7px;overflow:hidden}
-.reel-item img{width:82px;height:68px;object-fit:contain}
-.reel-item .reel-placeholder{font-size:34px;height:68px;display:flex;align-items:center}
-.reel-item strong{font-size:10px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;width:100%;margin-top:4px}
-.reel-item.miss{border-color:#713535;background:linear-gradient(145deg,#452020,#1b1010)}
-.reel-item.miss strong{color:#ff7777}
-.reel-item.winner{border-color:var(--gold);box-shadow:0 0 18px #d5a93e;background:linear-gradient(145deg,#554321,#211b10)}
-.roulette-caption{text-align:center;color:#999;font-size:11px;margin:12px 10px 0;min-height:14px}
-.roulette-card.spinning .roulette-heading{color:var(--gold)}
-.odds-row{display:flex;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid #303030;font-size:13px}
-.odds-row:last-child{border-bottom:0}
-.odds-row strong{color:var(--gold)}
-.sell-button{background:#42c982;color:#07170e;padding:10px 12px;font-size:12px;white-space:nowrap}
-@media(max-width:360px){body{padding:10px}.reel-item{width:94px;flex-basis:94px}.reel-item img{width:72px}}
-</style>
-</head>
-<body>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#090909">
+  <title>TRUE STORE</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
 
-<header>
-  <div class="logo">BLACK<span>GRADER</span></div>
-  <div class="balance">БАЛАНС: <strong id="balanceValue">—</strong></div>
-</header>
-
-<nav class="tabs">
-  <button class="tab active" data-page="roulette">РУЛЕТКА</button>
-  <button class="tab" data-page="shop">МАГАЗИН</button>
-  <button class="tab" data-page="inventory">ИНВЕНТАРЬ</button>
-  <button class="tab" data-page="withdraw">ВЫВОД</button>
-  <button class="tab hidden" id="adminTab" data-page="admin">АДМИН</button>
-</nav>
-
-<section class="page active" id="roulette">
-  <h2>Низкая рулетка</h2>
-  <div class="card">
-    <div class="muted">СТОИМОСТЬ ОДНОГО ЗАПУСКА</div>
-    <div style="font-size:27px;font-weight:bold;color:var(--gold);margin:7px 0">200 000 виртов</div>
-    <div class="muted">После запуска случайным образом выбирается одна из семи машин. Шансы указаны для одного запуска.</div>
-  </div>
-  <div class="roulette-card" id="rouletteCard">
-    <div class="roulette-heading">BLACKGRADER · LOW ROULETTE</div>
-    <div class="roulette-window" id="rouletteWindow">
-      <div class="roulette-pointer"></div>
-      <div class="roulette-track" id="rouletteTrack"></div>
-    </div>
-    <div class="roulette-caption" id="wheelCaption">Нажми кнопку, чтобы запустить рулетку</div>
-  </div>
-  <button class="go" id="lowRouletteButton">ЗАПУСТИТЬ — 200 000 ВИРТОВ</button>
-  <div id="rouletteResult" class="result"></div>
-  <div class="notice">
-    Важно: стоимость продажи машины может быть ниже стоимости запуска. Результат случайный; выигрыш и доход не гарантируются.
-  </div>
-
-  <!-- Бесплатный кейс сразу под LOW -->
-  <h2 style="margin-top:25px">Бесплатный кейс</h2>
-  <div class="card">
-    <div class="muted">ОДНА БЕСПЛАТНАЯ ПОПЫТКА НА АККАУНТ</div>
-    <div style="font-size:23px;font-weight:bold;color:var(--gold);margin:7px 0">0 виртов</div>
-    <div class="muted">Открой кейс один раз и получи случайный приз. Повторное открытие невозможно.</div>
-  </div>
-  <div class="roulette-card" id="freeRouletteCard">
-    <div class="roulette-heading">BLACKGRADER · FREE CASE</div>
-    <div class="roulette-window" id="freeRouletteWindow">
-      <div class="roulette-pointer"></div>
-      <div class="roulette-track" id="freeRouletteTrack"></div>
-    </div>
-    <div class="roulette-caption" id="freeWheelCaption">Загружаем бесплатный кейс...</div>
-  </div>
-  <button class="go" id="freeRouletteButton" disabled>БЕСПЛАТНО ОТКРЫТЬ КЕЙС</button>
-  <div id="freeRouletteResult" class="result"></div>
-  <div class="notice" id="freeRouletteNotice">
-    Бесплатный кейс можно открыть только один раз. Приз определяется сервером.
-  </div>
-</section>
-
-<section class="page" id="shop">
-  <h2>Магазин виртов</h2>
-  <div class="muted" style="margin-bottom:12px">Покупка игровых виртов за Telegram Stars.</div>
-  <div class="card">
-    <label>ПАКЕТ</label>
-    <select id="currencyAmount"></select>
-    <button class="go" id="buyCurrency">КУПИТЬ ЗА STARS</button>
-    <div class="muted">Оплата проводится через Telegram Stars. После успешной оплаты вирты автоматически поступят на баланс.</div>
-  </div>
-</section>
-
-<section class="page" id="inventory">
-  <h2>Мой инвентарь</h2>
-  <div class="muted">Машины можно продать за указанную сумму виртов.</div>
-  <div id="inventoryList"></div>
-</section>
-
-<section class="page" id="withdraw">
-  <h2>Вывод виртов</h2>
-  <div class="card">
-    <label>Сумма вывода</label>
-    <input id="withdrawAmount" type="number" min="1" placeholder="Например, 100000">
-    <label>Игровой ник</label>
-    <input id="withdrawNickname" placeholder="Твой игровой ник">
-    <label>Игровой банковский счёт</label>
-    <input id="withdrawBank" placeholder="Номер игрового счёта">
-    <label>Сервер</label>
-    <input id="withdrawServer" placeholder="Название или номер сервера">
-    <button class="go" id="withdrawButton">ОТПРАВИТЬ ЗАЯВКУ</button>
-  </div>
-  <h3>Мои заявки</h3>
-  <div id="withdrawalList"></div>
-</section>
-
-<section class="page" id="admin">
-  <h2>Админ-панель <span class="admin-tag">ADMIN</span></h2>
-  <div class="card">
-    <h3>Твой VIP-баланс</h3>
-    <div class="vip" style="font-size:30px">∞ ВИРТОВ</div>
-    <div class="muted">Администратор может выдавать машины игрокам.</div>
-  </div>
-  <div class="card">
-    <h3>Добавить или изменить машину</h3>
-    <label>ID машины</label><input id="adminItemId" placeholder="Например: car_001">
-    <label>Название</label><input id="adminItemName" placeholder="Название машины">
-    <label>Ссылка на изображение</label><input id="adminItemImage" placeholder="https://...">
-    <label>Цена покупки в виртах</label><input id="adminItemPrice" type="number" min="1" placeholder="Например: 20000">
-    <button class="go" id="saveItem">СОХРАНИТЬ МАШИНУ</button>
-  </div>
-  <div class="card">
-    <h3>Выдать машину игроку</h3>
-    <label>Telegram ID игрока</label><input id="grantTelegramId" type="number" placeholder="Telegram ID">
-    <label>ID машины</label><select id="grantItemId"><option value="">Выбери машину</option></select>
-    <button class="go" id="grantItem">ВЫДАТЬ МАШИНУ</button>
-  </div>
-  <div class="card"><h3>Каталог машин</h3><div id="adminCatalog"></div></div>
-  <div class="card"><h3>Последние заказы</h3><div id="adminOrders"></div></div>
-  <div class="card"><h3>Заявки на вывод</h3><div id="adminWithdrawals"></div></div>
-  <div class="card"><h3>Последние машины игроков</h3><div id="adminInventory"></div></div>
-  <button class="secondary" id="refreshAdmin">ОБНОВИТЬ ДАННЫЕ</button>
-</section>
-
-<div id="message"></div>
-
-<script>
-const tg = window.Telegram?.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
-
-const initData = tg?.initData || '';
-const telegramUser = tg?.initDataUnsafe?.user || {};
-const isAdmin = String(telegramUser.id || '') === '9070524391';
-
-const $ = id => document.getElementById(id);
-let catalog = [];
-let inventory = [];
-let withdrawals = [];
-let lowPrizes = [];
-let freePrizes = [];
-let wheelBusy = false;
-let freeWheelBusy = false;
-let freeRouletteUsed = false;
-const sellingItems = new Set();
-
-function showMessage(text) {
-  const box = $('message');
-  box.textContent = text;
-  box.style.display = 'block';
-  clearTimeout(window.messageTimer);
-  window.messageTimer = setTimeout(() => box.style.display = 'none', 3500);
-}
-
-async function api(url, body = {}) {
-  const response = await fetch(url, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ...body, initData })
-  });
-
-  let data;
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error('Сервер вернул неправильный ответ');
-  }
-
-  if (!response.ok || data.error || data.ok === false) {
-    throw new Error(data.error || 'Ошибка сервера');
-  }
-
-  return data;
-}
-
-function safeText(value) {
-  return String(value ?? '').replace(/[&<>"']/g, c => ({
-    '&': '&amp;',
-    '<': '&lt;',
-    '>': '&gt;',
-    '"': '&quot;',
-    "'": '&#39;'
-  })[c]);
-}
-
-function money(value) {
-  return Number(value || 0).toLocaleString('ru-RU');
-}
-
-function switchPage(page) {
-  document.querySelectorAll('.page').forEach(x =>
-    x.classList.toggle('active', x.id === page)
-  );
-
-  document.querySelectorAll('.tab').forEach(x =>
-    x.classList.toggle('active', x.dataset.page === page)
-  );
-
-  if (page === 'inventory') loadInventory();
-  if (page === 'roulette') {
-    loadLowPrizes();
-    loadFreePrizes();
-    loadBalance();
-  }
-  if (page === 'shop') {}
-  if (page === 'withdraw') loadWithdrawals();
-  if (page === 'admin' && isAdmin) loadAdmin();
-}
-
-document.querySelectorAll('.tab').forEach(b =>
-  b.addEventListener('click', () => switchPage(b.dataset.page))
-);
-
-if (isAdmin) $('adminTab').classList.remove('hidden');
-
-async function loadBalance() {
-  try {
-    const d = await api('/api/balance');
-    $('balanceValue').textContent = d.admin ? '∞' : money(d.available);
-    if (d.admin) $('balanceValue').classList.add('vip');
-  } catch (e) {
-    showMessage(e.message);
-  }
-}
-
-function normalizeInventory(rows) {
-  return (rows || []).map(r => ({
-    ...(r.item_catalog || {}),
-    id: r.id,
-    item_id: r.item_id,
-    created_at: r.created_at
-  }));
-}
-
-// Каталог не используется в публичном магазине.
-// Он загружается только для административной выдачи.
-async function loadCatalog() {
-  if (!isAdmin) return;
-
-  try {
-    const d = await api('/api/admin/data');
-    catalog = d.items || [];
-    renderGrantOptions();
-  } catch (e) {
-    showMessage(e.message);
-  }
-}
-
-function renderGrantOptions() {
-  $('grantItemId').innerHTML =
-    '<option value="">Выбери машину</option>' +
-    catalog.map(i =>
-      `<option value="${safeText(i.id)}">${safeText(i.name)} (${safeText(i.id)})</option>`
-    ).join('');
-}
-
-async function loadInventory() {
-  try {
-    const d = await api('/api/inventory');
-    inventory = normalizeInventory(d.items || []);
-    renderInventory();
-  } catch (e) {
-    showMessage(e.message);
-  }
-}
-
-function renderInventory() {
-  $('inventoryList').innerHTML = inventory.length
-    ? inventory.map(i => {
-        const sellPrice = Number(i.sell_price || 0);
-        return `
-          <div class="item">
-            ${i.image_url
-              ? `<img src="${safeText(i.image_url)}" alt="">`
-              : '<div style="width:58px;height:58px;background:#333;border-radius:9px"></div>'}
-            <div class="item-info">
-              <strong>${safeText(i.name || i.item_id)}</strong>
-              <div class="muted">Продажа: ${money(sellPrice)} вирт.</div>
-            </div>
-            <button
-              type="button"
-              class="sell-button"
-              data-sell-id="${safeText(i.id)}"
-              data-sell-name="${safeText(i.name || i.item_id)}"
-              ${sellPrice <= 0 ? 'disabled' : ''}>
-              ПРОДАТЬ
-            </button>
-          </div>
-        `;
-      }).join('')
-    : '<div class="notice">Инвентарь пуст. Машины можно получить из рулетки или от администратора.</div>';
-}
-
-$('inventoryList').addEventListener('click', event => {
-  const button = event.target.closest('[data-sell-id]');
-  if (!button || button.disabled) return;
-
-  const inventoryId = button.dataset.sellId;
-  const name = button.dataset.sellName || 'машину';
-
-  window.sellItem(inventoryId, name);
-});
-
-window.buyItem = async function() {
-  showMessage('Покупка машин отключена. Машины доступны через рулетки.');
-};
-
-window.sellItem = async function(inventoryId, name) {
-  if (!inventoryId || sellingItems.has(inventoryId)) return;
-
-  const performSale = async confirmed => {
-    if (!confirmed || sellingItems.has(inventoryId)) return;
-
-    sellingItems.add(inventoryId);
-    showMessage('Продаём машину...');
-
-    try {
-      const d = await api('/api/sell-item', { inventoryId });
-      showMessage(d.message || 'Машина продана! Вирты зачислены.');
-
-      await Promise.all([loadInventory(), loadBalance()]);
-    } catch (e) {
-      showMessage('Ошибка продажи: ' + e.message);
-    } finally {
-      sellingItems.delete(inventoryId);
-    }
-  };
-
-  if (tg && typeof tg.showConfirm === 'function') {
-    tg.showConfirm(
-      `Продать машину «${name}»? Отменить продажу будет нельзя.`,
-      confirmed => { performSale(confirmed); }
-    );
-  } else {
-    await performSale(
-      window.confirm(`Продать машину «${name}»? Отменить продажу будет нельзя.`)
-    );
-  }
-};
-
-/* Карточки горизонтальной рулетки */
-function reelCard(item, extra = '') {
-  const miss = Boolean(item.miss);
-  const image = item.image_url
-    ? `<img src="${safeText(item.image_url)}" alt="">`
-    : '<div class="reel-placeholder">🚘</div>';
-
-  return `
-    <div class="reel-item ${miss ? 'miss' : ''} ${extra}">
-      ${miss ? '<div class="reel-placeholder">✕</div>' : image}
-      <strong>${miss ? 'МИМО' : safeText(item.name || 'Приз')}</strong>
-    </div>
-  `;
-}
-
-function renderIdleRoulette() {
-  const track = $('rouletteTrack');
-  if (!track) return;
-
-  track.innerHTML = lowPrizes.map(i => reelCard(i)).join('');
-  track.style.transition = 'none';
-  track.style.transform = 'translateX(0px)';
-}
-
-function makeReelSequence(winner, pool) {
-  const sequence = [];
-
-  for (let i = 0; i < 48; i++) {
-    const item = pool.length
-      ? pool[Math.floor(Math.random() * pool.length)]
-      : { name: 'Приз' };
-
-    sequence.push(item);
-  }
-
-  sequence[42] = winner;
-  return sequence;
-}
-
-function animateReel(config) {
-  return new Promise((resolve, reject) => {
-    const track = $(config.trackId);
-    const windowEl = $(config.windowId);
-    const card = $(config.cardId);
-
-    const sequence = makeReelSequence(config.winner, config.pool);
-    const winnerIndex = 42;
-
-    track.innerHTML = sequence.map((item, index) =>
-      reelCard(item, index === winnerIndex ? 'winner' : '')
-    ).join('');
-
-    track.style.transition = 'none';
-    track.style.transform = 'translateX(0px)';
-    void track.offsetWidth;
-
-    const cards = track.querySelectorAll('.reel-item');
-    const winningCard = cards[winnerIndex];
-
-    if (!winningCard) {
-      reject(new Error('Не удалось построить рулетку'));
-      return;
+  <style>
+    :root {
+      --bg: #090909;
+      --panel: #151313;
+      --panel2: #1d1717;
+      --red: #f12635;
+      --red2: #a90d1b;
+      --text: #ffffff;
+      --muted: #9c9292;
+      --line: rgba(241, 38, 53, .28);
     }
 
-    const windowWidth = windowEl.clientWidth;
-    const cardCenter = winningCard.offsetLeft + winningCard.offsetWidth / 2;
-    const destination = cardCenter - windowWidth / 2;
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
-    card.classList.add('spinning');
-    $(config.captionId).textContent = 'Рулетка вращается...';
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse at 50% -15%, rgba(166, 12, 27, .23), transparent 55%),
+        var(--bg);
+      font-family: Arial, Helvetica, sans-serif;
+      padding-bottom: 94px;
+    }
 
-    let finished = false;
+    button, input, textarea {
+      font: inherit;
+    }
 
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      card.classList.remove('spinning');
-      resolve();
-    };
+    .app {
+      width: 100%;
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 18px 15px 20px;
+    }
 
-    track.addEventListener('transitionend', finish, { once: true });
-    track.style.transition = 'transform 6.5s cubic-bezier(.08,.72,.08,1)';
+    .top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
 
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      track.style.transform = `translateX(${-destination}px)`;
-    }));
+    .brand {
+      font-size: 25px;
+      font-weight: 1000;
+      letter-spacing: 1.5px;
+      text-shadow: 0 0 18px rgba(241, 38, 53, .35);
+    }
 
-    setTimeout(finish, 7000);
-  });
-}
+    .brand span {
+      color: var(--red);
+    }
 
-async function loadLowPrizes() {
-  try {
-    const d = await api('/api/roulette/low/prizes');
-    lowPrizes = d.items || [];
-    renderIdleRoulette();
-  } catch (e) {
-    showMessage(e.message);
-  }
-}
+    .subtitle {
+      color: var(--muted);
+      font-size: 9px;
+      letter-spacing: 1.5px;
+      margin-top: 4px;
+    }
 
-function spinWheel(won, targetId, targetName) {
-  const target = lowPrizes.find(
-    x => String(x.id) === String(targetId)
-  );
+    .balance {
+      flex-shrink: 0;
+      padding: 9px 11px;
+      background: #191313;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      text-align: right;
+    }
 
-  const winner = won
-    ? (target || { id: targetId, name: targetName || 'Выигрыш' })
-    : { name: 'МИМО', miss: true };
+    .balance small {
+      display: block;
+      color: var(--muted);
+      font-size: 9px;
+      margin-bottom: 4px;
+    }
 
-  return animateReel({
-    trackId: 'rouletteTrack',
-    windowId: 'rouletteWindow',
-    cardId: 'rouletteCard',
-    captionId: 'wheelCaption',
-    winner,
-    pool: lowPrizes
-  }).then(() => {
-    $('wheelCaption').textContent = won
-      ? `Выпало: ${winner.name || targetName || 'машина'}`
-      : 'Неудача — ставка сгорела';
-  });
-}
+    .balance strong {
+      color: #fff;
+      font-size: 13px;
+    }
 
-/* Запуск LOW-рулетки */
-$('lowRouletteButton').addEventListener('click', async () => {
-  if (wheelBusy) return;
+    .hero {
+      position: relative;
+      overflow: hidden;
+      min-height: 170px;
+      padding: 22px 19px;
+      border: 1px solid rgba(255, 40, 55, .65);
+      border-radius: 18px;
+      background:
+        radial-gradient(circle at 85% 50%, rgba(255, 25, 45, .35), transparent 35%),
+        linear-gradient(115deg, #26090d, #160d0e 58%, #310b10);
+      box-shadow: 0 0 24px rgba(190, 15, 30, .13);
+    }
 
-  const startRoulette = async confirmed => {
-    if (!confirmed || wheelBusy) return;
+    .hero::after {
+      content: "👑";
+      position: absolute;
+      right: 15px;
+      top: 28px;
+      font-size: 76px;
+      opacity: .9;
+      filter: drop-shadow(0 0 15px rgba(255, 30, 40, .4));
+    }
 
-    wheelBusy = true;
-    $('lowRouletteButton').disabled = true;
-    $('lowRouletteButton').textContent = 'РУЛЕТКА ВРАЩАЕТСЯ...';
-    $('rouletteResult').textContent = '';
-    $('rouletteResult').className = 'result';
+    .hero-label {
+      position: relative;
+      z-index: 1;
+      color: #ff9a9f;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 2px;
+    }
 
-    try {
-      const result = await api('/api/roulette/low/spin');
+    .hero h1 {
+      position: relative;
+      z-index: 1;
+      margin: 13px 0 7px;
+      max-width: 70%;
+      font-size: 26px;
+      line-height: 1.1;
+      text-transform: uppercase;
+    }
 
-      if (!result.ok) {
-        throw new Error(result.error || 'Не удалось запустить рулетку');
+    .hero p {
+      position: relative;
+      z-index: 1;
+      margin: 0;
+      color: #d7bfc0;
+      font-size: 12px;
+    }
+
+    .hero-price {
+      position: relative;
+      z-index: 1;
+      margin-top: 16px;
+      color: #fff;
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .hero-price span {
+      color: #ff4b58;
+    }
+
+    .trust {
+      display: flex;
+      justify-content: space-around;
+      gap: 6px;
+      margin: 14px 0 22px;
+      padding: 12px 5px;
+      border: 1px solid rgba(255,255,255,.07);
+      border-radius: 13px;
+      background: rgba(255,255,255,.025);
+      color: #c8bebe;
+      font-size: 10px;
+      text-align: center;
+    }
+
+    .trust span {
+      white-space: nowrap;
+    }
+
+    .section-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin: 0 1px 13px;
+    }
+
+    .section-heading h2 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 900;
+    }
+
+    .section-heading small {
+      color: var(--muted);
+      font-size: 10px;
+    }
+
+    .products {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 11px;
+    }
+
+    .product {
+      position: relative;
+      overflow: hidden;
+      min-width: 0;
+      padding: 15px 12px 13px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: linear-gradient(145deg, #1d1717, #100e0e);
+      box-shadow: inset 0 1px rgba(255,255,255,.025);
+    }
+
+    .product.featured {
+      border-color: rgba(255, 50, 65, .75);
+      box-shadow: 0 0 16px rgba(241, 38, 53, .12);
+    }
+
+    .product-art {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 74px;
+      margin-bottom: 9px;
+      border-radius: 11px;
+      background: radial-gradient(circle, rgba(237, 34, 48, .17), transparent 68%);
+      font-size: 46px;
+      filter: drop-shadow(0 5px 8px rgba(0,0,0,.4));
+    }
+
+    .product h3 {
+      margin: 0 0 5px;
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .product .description {
+      min-height: 27px;
+      color: var(--muted);
+      font-size: 10px;
+      line-height: 1.4;
+    }
+
+    .product-price {
+      margin: 12px 0 10px;
+      color: #fff;
+      font-size: 17px;
+      font-weight: 900;
+    }
+
+    .product-price span {
+      color: #ff4654;
+    }
+
+    .buy {
+      width: 100%;
+      min-height: 39px;
+      border: 1px solid #ff3b4b;
+      border-radius: 9px;
+      color: #fff;
+      background: linear-gradient(180deg, #ed2636, #a90d1b);
+      font-size: 12px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 13px rgba(220, 20, 38, .2);
+    }
+
+    .buy:disabled {
+      opacity: .55;
+      cursor: wait;
+    }
+
+    .note {
+      margin: 17px 3px 4px;
+      color: #827878;
+      font-size: 10px;
+      line-height: 1.5;
+      text-align: center;
+    }
+
+    .page {
+      display: none;
+    }
+
+    .page.active {
+      display: block;
+    }
+
+    .content-panel {
+      padding: 16px;
+      border: 1px solid var(--line);
+      border-radius: 15px;
+      background: var(--panel);
+    }
+
+    .content-panel h2 {
+      margin: 0 0 7px;
+      font-size: 20px;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .order {
+      padding: 13px 0;
+      border-bottom: 1px solid rgba(255,255,255,.07);
+    }
+
+    .order:last-child {
+      border-bottom: 0;
+    }
+
+    .order-top {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 800;
+      font-size: 13px;
+    }
+
+    .order-info {
+      margin-top: 7px;
+      color: var(--muted);
+      font-size: 11px;
+      line-height: 1.6;
+    }
+
+    .status {
+      color: #ffb84c;
+    }
+
+    .status.paid {
+      color: #59dc91;
+    }
+
+    .field-label {
+      display: block;
+      margin: 17px 0 7px;
+      color: #d8caca;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .support-input {
+      width: 100%;
+      min-height: 125px;
+      resize: vertical;
+      padding: 12px;
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      outline: none;
+      color: white;
+      background: #0e0c0c;
+      font-size: 13px;
+    }
+
+    .support-input:focus {
+      border-color: var(--red);
+    }
+
+    .send {
+      width: 100%;
+      margin-top: 12px;
+      padding: 13px;
+      border: 0;
+      border-radius: 10px;
+      color: white;
+      background: linear-gradient(180deg, #ed2636, #a90d1b);
+      font-size: 13px;
+      font-weight: 900;
+    }
+
+    .empty {
+      padding: 22px 5px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 12px;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      z-index: 10;
+      left: 50%;
+      bottom: 0;
+      display: flex;
+      width: 100%;
+      max-width: 620px;
+      padding: 9px 8px calc(9px + env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      border-top: 1px solid rgba(255, 45, 58, .25);
+      background: rgba(12, 10, 10, .97);
+      backdrop-filter: blur(12px);
+    }
+
+    .nav-button {
+      flex: 1;
+      padding: 7px 2px;
+      border: 0;
+      color: #8d8282;
+      background: transparent;
+      font-size: 10px;
+      font-weight: 700;
+    }
+
+    .nav-button .nav-icon {
+      display: block;
+      margin-bottom: 5px;
+      font-size: 19px;
+    }
+
+    .nav-button.active {
+      color: #ff4654;
+    }
+
+    .toast {
+      position: fixed;
+      z-index: 20;
+      left: 50%;
+      bottom: 90px;
+      width: calc(100% - 35px);
+      max-width: 450px;
+      padding: 13px;
+      transform: translate(-50%, 15px);
+      border: 1px solid var(--line);
+      border-radius: 11px;
+      background: #211516;
+      color: white;
+      font-size: 12px;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: .2s;
+    }
+
+    .toast.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+    }
+
+    @media (min-width: 520px) {
+      .products {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
       }
-
-      await spinWheel(true, result.item_id, result.item_name);
-
-      $('rouletteResult').textContent =
-        `🎉 Выпало: ${result.item_name}! Машина добавлена в инвентарь.`;
-      $('rouletteResult').classList.add('success');
-
-      await Promise.all([loadBalance(), loadInventory()]);
-    } catch (e) {
-      $('rouletteResult').textContent = e.message;
-      $('rouletteResult').classList.add('fail');
-      $('wheelCaption').textContent = 'Не удалось запустить рулетку';
-    } finally {
-      wheelBusy = false;
-      $('lowRouletteButton').disabled = false;
-      $('lowRouletteButton').textContent = 'ЗАПУСТИТЬ — 200 000 ВИРТОВ';
     }
-  };
+  </style>
+</head>
 
-  const question =
-    'Запустить низкую рулетку за 200 000 виртов?\n\n' +
-    'Результат случайный. Стоимость продажи приза может быть ниже ставки.';
+<body>
+  <main class="app">
+    <header class="top">
+      <div>
+        <div class="brand">TRUE <span>STORE</span></div>
+        <div class="subtitle">ПРОДАЖА ВИРТОВ ДЛЯ BLACK RUSSIA</div>
+      </div>
 
-  if (tg && typeof tg.showConfirm === 'function') {
-    tg.showConfirm(question, confirmed => startRoulette(confirmed));
-  } else {
-    await startRoulette(window.confirm(question));
-  }
-});
+      <div class="balance">
+        <small>МОЙ БАЛАНС</small>
+        <strong id="balanceValue">Загрузка...</strong>
+      </div>
+    </header>
 
-/* Бесплатная рулетка */
-function renderIdleFreeRoulette() {
-  const track = $('freeRouletteTrack');
-  if (!track) return;
+    <section class="page active" id="shopPage">
+      <div class="hero">
+        <div class="hero-label">TRUE STORE • BLACK RUSSIA</div>
+        <h1>ТВОИ ВИРТЫ<br>ЗДЕСЬ</h1>
+        <p>Выбирай пакет и оплачивай через Telegram Stars</p>
+        <div class="hero-price">1 000 000 <span>виртов • 33 ⭐</span></div>
+      </div>
 
-  track.innerHTML = freePrizes.map(i => reelCard(i)).join('');
-  track.style.transition = 'none';
-  track.style.transform = 'translateX(0px)';
-}
+      <div class="trust">
+        <span>⚡ Быстро</span>
+        <span>⭐ Оплата Stars</span>
+        <span>💬 Поддержка</span>
+      </div>
 
-async function loadFreePrizes() {
-  try {
-    const d = await api('/api/roulette/free/prizes');
+      <div class="section-heading">
+        <h2>🛒 Магазин</h2>
+        <small>Выбери пакет</small>
+      </div>
 
-    freePrizes = d.items || [];
-    freeRouletteUsed = Boolean(d.used);
+      <div class="products">
+        <article class="product">
+          <div class="product-art">🪙</div>
+          <h3>50 000</h3>
+          <div class="description">50 тысяч игровых виртов</div>
+          <div class="product-price">2 <span>⭐</span></div>
+          <button class="buy" onclick="buyCurrency(50000, this)">КУПИТЬ</button>
+        </article>
 
-    renderIdleFreeRoulette();
+        <article class="product">
+          <div class="product-art">💰</div>
+          <h3>100 000</h3>
+          <div class="description">100 тысяч игровых виртов</div>
+          <div class="product-price">4 <span>⭐</span></div>
+          <button class="buy" onclick="buyCurrency(100000, this)">КУПИТЬ</button>
+        </article>
 
-    $('freeRouletteButton').disabled = freeRouletteUsed;
-    $('freeRouletteButton').textContent = freeRouletteUsed
-      ? 'БЕСПЛАТНЫЙ КЕЙС УЖЕ ОТКРЫТ'
-      : 'БЕСПЛАТНО ОТКРЫТЬ КЕЙС';
+        <article class="product">
+          <div class="product-art">🪙</div>
+          <h3>200 000</h3>
+          <div class="description">200 тысяч игровых виртов</div>
+          <div class="product-price">7 <span>⭐</span></div>
+          <button class="buy" onclick="buyCurrency(200000, this)">КУПИТЬ</button>
+        </article>
 
-    $('freeWheelCaption').textContent = freeRouletteUsed
-      ? 'Ты уже использовал бесплатную попытку'
-      : 'Нажми кнопку, чтобы бесплатно открыть кейс';
+        <article class="product">
+          <div class="product-art">💵</div>
+          <h3>300 000</h3>
+          <div class="description">300 тысяч игровых виртов</div>
+          <div class="product-price">10 <span>⭐</span></div>
+          <button class="buy" onclick="buyCurrency(300000, this)">КУПИТЬ</button>
+        </article>
 
-    $('freeRouletteNotice').textContent = freeRouletteUsed
-      ? 'Бесплатная попытка уже использована. Повторное открытие невозможно.'
-      : 'Бесплатный кейс можно открыть только один раз. Приз определяется сервером.';
-  } catch (e) {
-    $('freeWheelCaption').textContent = 'Не удалось загрузить бесплатный кейс';
-    $('freeRouletteButton').disabled = true;
-    showMessage(e.message);
-  }
-}
+        <article class="product featured">
+          <div class="product-art">💰</div>
+          <h3>500 000</h3>
+          <div class="description">500 тысяч игровых виртов</div>
+          <div class="product-price">17 <span>⭐</span></div>
+          <button class="buy" onclick="buyCurrency(500000, this)">КУПИТЬ</button>
+        </article>
 
-$('freeRouletteButton').addEventListener('click', async () => {
-  if (freeWheelBusy || freeRouletteUsed) return;
+        <article class="product featured">
+          <div class="product-art">👑</div>
+          <h3>1 000 000</h3>
+          <div class="description">Один миллион игровых виртов</div>
+          <div class="product-price">33 <span>⭐</span></div>
+          <button class="buy" onclick="buyCurrency(1000000, this)">КУПИТЬ</button>
+        </article>
+      </div>
 
-  const openFreeCase = async confirmed => {
-    if (!confirmed || freeWheelBusy || freeRouletteUsed) return;
+      <p class="note">
+        Оплата производится Telegram Stars. После успешной оплаты
+        заказ обрабатывается автоматически.
+      </p>
+    </section>
 
-    freeWheelBusy = true;
-    $('freeRouletteButton').disabled = true;
-    $('freeRouletteButton').textContent = 'КЕЙС ОТКРЫВАЕТСЯ...';
-    $('freeRouletteResult').textContent = '';
-    $('freeRouletteResult').className = 'result';
+    <section class="page" id="ordersPage">
+      <div class="content-panel">
+        <h2>📦 Мои заказы</h2>
+        <p class="muted">История твоих покупок в TRUE STORE.</p>
+        <div id="ordersList">
+          <div class="empty">Загрузка заказов...</div>
+        </div>
+      </div>
+    </section>
 
-    try {
-      // Сначала сервер выбирает и выдаёт приз.
-      const result = await api('/api/roulette/free/spin');
+    <section class="page" id="supportPage">
+      <div class="content-panel">
+        <h2>💬 Поддержка</h2>
+        <p class="muted">
+          Напиши нам, если возник вопрос по оплате или заказу.
+          Сообщение будет отправлено администратору.
+        </p>
 
-      const winner = freePrizes.find(
-        item => String(item.id) === String(result.prize_id)
-      ) || {
-        id: result.prize_id,
-        name: result.prize_name,
-        image_url: result.image_url
-      };
+        <label class="field-label" for="supportMessage">Твоё сообщение</label>
+        <textarea
+          class="support-input"
+          id="supportMessage"
+          maxlength="1000"
+          placeholder="Опиши свой вопрос..."
+        ></textarea>
 
-      winner.name = result.prize_name || winner.name;
-      winner.image_url = result.image_url || winner.image_url;
+        <button class="send" id="supportButton" onclick="sendSupport()">
+          ОТПРАВИТЬ СООБЩЕНИЕ
+        </button>
+      </div>
+    </section>
 
-      await animateReel({
-        trackId: 'freeRouletteTrack',
-        windowId: 'freeRouletteWindow',
-        cardId: 'freeRouletteCard',
-        captionId: 'freeWheelCaption',
-        winner,
-        pool: freePrizes
+    <section class="page" id="adminPage">
+      <div class="content-panel">
+        <h2>👑 Заказы магазина</h2>
+        <p class="muted">Последние заказы TRUE STORE.</p>
+        <div id="adminOrders">
+          <div class="empty">Загрузка...</div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav">
+    <button class="nav-button active" data-page="shopPage" onclick="switchPage('shopPage', this)">
+      <span class="nav-icon">🛍</span>Магазин
+    </button>
+    <button class="nav-button" data-page="ordersPage" onclick="switchPage('ordersPage', this)">
+      <span class="nav-icon">📦</span>Мои заказы
+    </button>
+    <button class="nav-button" data-page="supportPage" onclick="switchPage('supportPage', this)">
+      <span class="nav-icon">💬</span>Поддержка
+    </button>
+    <button class="nav-button" id="adminNav" style="display:none" data-page="adminPage" onclick="switchPage('adminPage', this)">
+      <span class="nav-icon">👑</span>Админ
+    </button>
+  </nav>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const tg = window.Telegram?.WebApp;
+    const initData = tg?.initData || '';
+    const telegramUser = tg?.initDataUnsafe?.user || null;
+
+    const ADMIN_ID = '9070524391';
+
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      tg.setHeaderColor('#090909');
+      tg.setBackgroundColor('#090909');
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.classList.add('show');
+
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 3000);
+    }
+
+    async function api(url, body = {}) {
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          ...body,
+          initData
+        })
       });
 
-      $('freeWheelCaption').textContent = `Выпало: ${winner.name}`;
+      let data;
 
-      if (result.prize_type === 'car') {
-        $('freeRouletteResult').textContent =
-          `🎉 Поздравляем! Тебе выпала машина ${winner.name}. Она уже в инвентаре!`;
-      } else {
-        $('freeRouletteResult').textContent =
-          `🎉 Поздравляем! Тебе начислено ${money(result.reward_amount)} виртов!`;
+      try {
+        data = await response.json();
+      } catch (_) {
+        throw new Error('Сервер вернул некорректный ответ.');
       }
 
-      $('freeRouletteResult').classList.add('success');
-
-      freeRouletteUsed = true;
-      $('freeRouletteButton').disabled = true;
-      $('freeRouletteButton').textContent = 'БЕСПЛАТНЫЙ КЕЙС УЖЕ ОТКРЫТ';
-      $('freeRouletteNotice').textContent =
-        'Бесплатная попытка использована. Повторное открытие невозможно.';
-
-      await Promise.all([
-        loadBalance(),
-        loadInventory()
-      ]);
-    } catch (e) {
-      $('freeRouletteResult').textContent = e.message;
-      $('freeRouletteResult').classList.add('fail');
-
-      if (e.message.includes('уже использован')) {
-        freeRouletteUsed = true;
-        $('freeRouletteButton').textContent = 'БЕСПЛАТНЫЙ КЕЙС УЖЕ ОТКРЫТ';
-        $('freeRouletteNotice').textContent =
-          'Бесплатная попытка уже использована.';
-      } else {
-        $('freeRouletteButton').textContent = 'ПОВТОРИТЬ ПОПЫТКУ';
+      if (!response.ok || data.ok === false) {
+        throw new Error(data.error || 'Произошла ошибка.');
       }
-    } finally {
-      freeWheelBusy = false;
-      $('freeRouletteButton').disabled = freeRouletteUsed;
-    }
-  };
 
-  if (tg && typeof tg.showConfirm === 'function') {
-    tg.showConfirm(
-      'Открыть бесплатный кейс?\n\nУ тебя только одна попытка. После открытия повторить будет нельзя.',
-      confirmed => openFreeCase(confirmed)
-    );
-  } else {
-    await openFreeCase(
-      window.confirm('Открыть бесплатный кейс? У тебя только одна попытка.')
-    );
-  }
-});
-/* Пакеты Telegram Stars */
-function setupCurrencyPackages() {
-  const values = [
-    ...Array.from({ length: 10 }, (_, i) => (i + 1) * 100000),
-    ...Array.from({ length: 9 }, (_, i) => (i + 2) * 1000000)
-  ];
-
-  $('currencyAmount').innerHTML = values.map(v => {
-    const stars = Math.ceil(v * 33 / 1000000);
-    return `<option value="${v}">${money(v)} виртов — ${stars} ⭐</option>`;
-  }).join('');
-}
-
-/* Покупка виртов без игрового ника и счёта */
-$('buyCurrency').addEventListener('click', async () => {
-  try {
-    if (!tg) throw new Error('Открой приложение через Telegram');
-
-    const amount = Number($('currencyAmount').value);
-
-    if (!amount) {
-      throw new Error('Выбери пакет виртов');
+      return data;
     }
 
-    await api('/api/create-order', { amount });
-
-    showMessage('Счёт отправлен в Telegram. Оплати его там.');
-  } catch (e) {
-    showMessage(e.message);
-  }
-});
-
-/* Вывод виртов — оставлен без изменений */
-async function loadWithdrawals() {
-  try {
-    const d = await api('/api/withdrawals');
-    withdrawals = d.withdrawals || [];
-    renderWithdrawals();
-  } catch (e) {
-    showMessage(e.message);
-  }
-}
-
-function renderWithdrawals() {
-  $('withdrawalList').innerHTML = withdrawals.length
-    ? withdrawals.map(i => `
-      <div class="card">
-        <strong>${money(i.amount)} виртов</strong>
-        <div class="muted">Сервер: ${safeText(i.game_server)}</div>
-        <div class="muted">Статус: ${safeText(i.status)}</div>
-      </div>
-    `).join('')
-    : '<div class="notice">Заявок пока нет.</div>';
-}
-
-$('withdrawButton').addEventListener('click', async () => {
-  try {
-    const amount = Number($('withdrawAmount').value);
-    const gameNickname = $('withdrawNickname').value.trim();
-    const gameBankAccount = $('withdrawBank').value.trim();
-    const gameServer = $('withdrawServer').value.trim();
-
-    if (!Number.isSafeInteger(amount) || amount <= 0) {
-      throw new Error('Укажи корректную сумму');
+    function formatNumber(value) {
+      return Number(value || 0).toLocaleString('ru-RU');
     }
 
-    if (!gameNickname || !gameBankAccount || !gameServer) {
-      throw new Error('Заполни все поля');
+    function switchPage(pageId, button) {
+      document.querySelectorAll('.page').forEach(page => {
+        page.classList.remove('active');
+      });
+
+      document.getElementById(pageId)?.classList.add('active');
+
+      document.querySelectorAll('.nav-button').forEach(item => {
+        item.classList.remove('active');
+      });
+
+      if (button) button.classList.add('active');
+
+      if (pageId === 'ordersPage') {
+        loadOrders();
+      }
+
+      if (pageId === 'adminPage') {
+        loadAdminOrders();
+      }
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
-    await api('/api/create-withdrawal', {
-      amount,
-      gameNickname,
-      gameBankAccount,
-      gameServer
-    });
+    async function loadBalance() {
+      const element = document.getElementById('balanceValue');
 
-    showMessage('Заявка отправлена администратору!');
-    $('withdrawAmount').value = '';
+      try {
+        const data = await api('/api/balance');
 
-    await Promise.all([loadWithdrawals(), loadBalance()]);
-  } catch (e) {
-    showMessage(e.message);
-  }
-});
+        element.textContent =
+          formatNumber(data.available) + ' вирт.';
+      } catch (error) {
+        element.textContent = 'Недоступен';
+      }
+    }
 
-/* Админ-панель */
-async function loadAdmin() {
-  if (!isAdmin) return;
+    async function buyCurrency(amount, button) {
+      if (!initData) {
+        showToast('Открой магазин через Telegram-бота.');
+        return;
+      }
 
-  try {
-    const d = await api('/api/admin/data');
-    catalog = d.items || [];
+      if (button.disabled) return;
 
-    $('adminCatalog').innerHTML = catalog.map(i => `
-      <div class="item">
-        <div class="item-info">
-          <strong>${safeText(i.name)}</strong>
-          <div class="muted">
-            ID: ${safeText(i.id)} · Цена продажи: ${money(i.sell_price)} вирт.
-            ${i.free_roulette_only ? ' · Бесплатный кейс' : ''}
+      button.disabled = true;
+      button.textContent = 'ОТПРАВКА...';
+
+      try {
+        const data = await api('/api/create-order', { amount });
+
+        showToast(data.message || 'Счёт отправлен в Telegram.');
+
+        if (tg) {
+          tg.close();
+        }
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'КУПИТЬ';
+      }
+    }
+
+    function statusText(status) {
+      const statuses = {
+        pending: 'Ожидает оплаты',
+        paid: 'Оплачен',
+        cancelled: 'Отменён',
+        refunded: 'Возвращён'
+      };
+
+      return statuses[status] || status || 'Неизвестно';
+    }
+
+    function formatDate(value) {
+      if (!value) return 'Дата не указана';
+
+      const date = new Date(value);
+
+      if (Number.isNaN(date.getTime())) {
+        return 'Дата не указана';
+      }
+
+      return date.toLocaleString('ru-RU');
+    }
+
+    function renderOrders(orders, targetId, showUser = false) {
+      const target = document.getElementById(targetId);
+
+      if (!orders || orders.length === 0) {
+        target.innerHTML = '<div class="empty">Заказов пока нет.</div>';
+        return;
+      }
+
+      target.innerHTML = orders.map(order => {
+        const paid = order.status === 'paid';
+
+        return `
+          <div class="order">
+            <div class="order-top">
+              <span>Заказ №${order.id}</span>
+              <span class="status ${paid ? 'paid' : ''}">
+                ${statusText(order.status)}
+              </span>
+            </div>
+
+            <div class="order-info">
+              💰 ${formatNumber(order.amount)} виртов<br>
+              ⭐ ${formatNumber(order.stars_price)} Stars<br>
+              📅 ${formatDate(order.created_at)}
+              ${showUser
+                ? `<br>🆔 Telegram ID: ${order.telegram_user_id}`
+                : ''}
+            </div>
           </div>
-        </div>
-        <button onclick="editAdminItem('${safeText(i.id)}')">ИЗМЕНИТЬ</button>
-      </div>
-    `).join('') || '<div class="muted">Машин нет</div>';
-
-    $('adminOrders').innerHTML = (d.orders || []).map(o => `
-      <div class="notice">
-        Заказ #${safeText(o.id)} · ${safeText(o.order_type)} · ${safeText(o.status)}
-        <br>Игрок: ${safeText(o.telegram_user_id)}
-        <br>Сумма: ${money(o.amount)}
-      </div>
-    `).join('') || '<div class="muted">Заказов нет</div>';
-
-    $('adminWithdrawals').innerHTML = (d.withdrawals || []).map(i => `
-      <div class="notice">
-        ${money(i.amount)} виртов · ${safeText(i.status)}
-        <br>Игрок: ${safeText(i.telegram_id)}
-        <br>Ник: ${safeText(i.game_nickname)}
-        <br>Сервер: ${safeText(i.game_server)}
-      </div>
-    `).join('') || '<div class="muted">Заявок нет</div>';
-
-    $('adminInventory').innerHTML = (d.inventory || []).map(i => `
-      <div class="notice">
-        Игрок: ${safeText(i.telegram_id)}
-        <br>Машина: ${safeText(i.item_catalog?.name || i.item_id)}
-      </div>
-    `).join('') || '<div class="muted">Инвентарь пуст</div>';
-
-    renderGrantOptions();
-    $('balanceValue').textContent = '∞';
-  } catch (e) {
-    showMessage(e.message);
-  }
-}
-
-window.editAdminItem = function(id) {
-  const i = catalog.find(x => x.id === id);
-  if (!i) return;
-
-  $('adminItemId').value = i.id;
-  $('adminItemName').value = i.name || '';
-  $('adminItemImage').value = i.image_url || '';
-  $('adminItemPrice').value = i.price || '';
-
-  showMessage('Данные машины загружены в форму');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-};
-
-$('saveItem').addEventListener('click', async () => {
-  try {
-    if (!isAdmin) throw new Error('Нет доступа');
-
-    const item = {
-      id: $('adminItemId').value.trim(),
-      name: $('adminItemName').value.trim(),
-      image_url: $('adminItemImage').value.trim(),
-      price: Number($('adminItemPrice').value)
-    };
-
-    if (!item.id || !item.name ||
-        !Number.isSafeInteger(item.price) || item.price <= 0) {
-      throw new Error('Заполни ID, название и корректную цену');
+        `;
+      }).join('');
     }
 
-    await api('/api/admin/save-item', item);
-    showMessage('Машина сохранена!');
+    async function loadOrders() {
+      const target = document.getElementById('ordersList');
+      target.innerHTML = '<div class="empty">Загружаем заказы...</div>';
 
-    await loadAdmin();
-  } catch (e) {
-    showMessage(e.message);
-  }
-});
-
-$('grantItem').addEventListener('click', async () => {
-  try {
-    if (!isAdmin) throw new Error('Нет доступа');
-
-    const telegramId = Number($('grantTelegramId').value);
-    const itemId = $('grantItemId').value;
-
-    if (!telegramId || !itemId) {
-      throw new Error('Укажи Telegram ID и машину');
+      try {
+        const data = await api('/api/orders');
+        renderOrders(data.orders, 'ordersList');
+      } catch (error) {
+        target.innerHTML =
+          `<div class="empty">${escapeHtml(error.message)}</div>`;
+      }
     }
 
-    await api('/api/admin/grant-item', { telegramId, itemId });
+    async function sendSupport() {
+      const field = document.getElementById('supportMessage');
+      const button = document.getElementById('supportButton');
+      const message = field.value.trim();
 
-    showMessage('Машина выдана игроку!');
-    $('grantTelegramId').value = '';
-    await loadAdmin();
-  } catch (e) {
-    showMessage(e.message);
-  }
-});
+      if (!message) {
+        showToast('Сначала напиши сообщение.');
+        return;
+      }
 
-$('refreshAdmin').addEventListener('click', loadAdmin);
+      if (!initData) {
+        showToast('Открой магазин через Telegram-бота.');
+        return;
+      }
 
-/* Первоначальная загрузка */
-setupCurrencyPackages();
+      button.disabled = true;
+      button.textContent = 'ОТПРАВКА...';
 
-if (!initData) {
-  showMessage('Открой BLACKGRADER через Telegram-бота');
-}
+      try {
+        await api('/api/support', { message });
 
-loadCatalog();
-loadInventory();
-loadBalance();
-loadLowPrizes();
-loadFreePrizes();
+        field.value = '';
+        showToast('Сообщение отправлено!');
+      } catch (error) {
+        showToast(error.message);
+      } finally {
+        button.disabled = false;
+        button.textContent = 'ОТПРАВИТЬ СООБЩЕНИЕ';
+      }
+    }
 
-</script>
+    async function loadAdminOrders() {
+      const target = document.getElementById('adminOrders');
+      target.innerHTML = '<div class="empty">Загружаем заказы...</div>';
+
+      try {
+        const data = await api('/api/admin/data');
+        renderOrders(data.orders, 'adminOrders', true);
+      } catch (error) {
+        target.innerHTML =
+          `<div class="empty">${escapeHtml(error.message)}</div>`;
+      }
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#039;'
+      })[char]);
+    }
+
+    // Кнопка администратора показывается только нужному Telegram ID.
+    // Сервер всё равно отдельно проверяет права доступа.
+    if (telegramUser && String(telegramUser.id) === ADMIN_ID) {
+      document.getElementById('adminNav').style.display = 'block';
+    }
+
+    loadBalance();
+  </script>
 </body>
 </html>
   
