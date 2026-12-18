@@ -24,7 +24,7 @@ const BOT_TOKEN = process.env.BOT_TOKEN;
 const ADMIN_ID = String(process.env.ADMIN_ID);
 const WEB_APP_URL = 'https://true-store.onrender.com';
 
-const bot = new TelegramBot(BOT_TOKEN, { polling: true });
+const bot = new TelegramBot(BOT_TOKEN, { polling: false });
 
 const db = createClient(
   process.env.SUPABASE_URL,
@@ -252,7 +252,7 @@ app.post('/api/create-order', async (req, res) => {
   }
 });
 
-// Заказы покупателя: старые неоплаченные заказы тоже отображаются.
+// Заказы покупателя.
 app.post('/api/orders', async (req, res) => {
   const user = getUser(req);
   if (!user) return sendError(res, 'Не удалось проверить Telegram.');
@@ -565,8 +565,22 @@ bot.on('polling_error', error => {
   console.error('Telegram polling:', error.message);
 });
 
-const PORT = process.env.PORT || 3000;
+// Сначала запускаем веб-сервер Render.
+const PORT = Number(process.env.PORT) || 3000;
 
-app.listen(PORT, () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`TRUE STORE запущен на порту ${PORT}`);
+
+  // Запускаем Telegram polling независимо от веб-сервера.
+  bot.startPolling()
+    .then(() => {
+      console.log('Telegram-бот запущен');
+    })
+    .catch(error => {
+      console.error('Ошибка запуска Telegram-бота:', error.message);
+    });
+});
+
+server.on('error', error => {
+  console.error('Ошибка веб-сервера:', error);
 });
