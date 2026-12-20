@@ -56,7 +56,7 @@ button:disabled{opacity:.55}
 .empty{text-align:center;padding:22px 5px;color:var(--muted);font-size:12px}
 .close-order{width:100%;padding:11px;margin-top:10px;border:1px solid #38c77a;border-radius:9px;background:#126b3b;color:white;font-weight:bold}
 .bottom-nav{position:fixed;z-index:10;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:620px;display:flex;padding:9px 5px calc(9px + env(safe-area-inset-bottom));background:#0d0b0bf5;border-top:1px solid #57202a}
-.nav-button{flex:1;border:0;background:none;color:#918686;font-size:10px;font-weight:bold;padding:6px 1px}
+.nav-button{flex:1;min-width:0;border:0;background:none;color:#918686;font-size:9px;font-weight:bold;padding:6px 1px}
 .nav-button.active{color:#ff4654}
 .nav-icon{display:block;font-size:19px;margin-bottom:4px}
 .toast{position:fixed;z-index:30;bottom:90px;left:50%;transform:translate(-50%,12px);opacity:0;pointer-events:none;width:calc(100% - 35px);max-width:450px;padding:13px;border:1px solid #57202a;border-radius:10px;background:#211516;text-align:center;font-size:12px;transition:.2s}
@@ -69,6 +69,19 @@ button:disabled{opacity:.55}
 .modal-actions{display:flex;gap:9px;margin-top:15px}
 .modal-actions button{flex:1;min-height:42px;border-radius:9px;font-weight:bold;font-size:12px}
 .cancel{background:#292020;color:white;border:1px solid #514040}
+.referral-link{padding:12px;margin:13px 0;background:#0d0b0b;border:1px solid #57202a;border-radius:10px;font-size:11px;line-height:1.6;overflow-wrap:anywhere;color:#ffbdc2}
+.referral-stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.referral-stat{padding:13px 9px;border:1px solid #57202a;border-radius:11px;background:#100d0d;text-align:center}
+.referral-stat strong{display:block;font-size:20px;color:#ff5360;margin-bottom:5px}
+.referral-stat span{font-size:10px;color:var(--muted)}
+.progress-track{height:9px;margin:12px 0 7px;background:#352126;border-radius:20px;overflow:hidden}
+.progress-fill{height:100%;width:0;background:linear-gradient(90deg,#a90d1b,#ff4654);border-radius:20px;transition:width .2s}
+.referral-reward{padding:12px 0;border-bottom:1px solid #ffffff12;font-size:12px;line-height:1.7}
+.referral-reward:last-child{border:0}
+.reward-status{font-weight:bold;color:#ffbd55}
+.reward-status.paid{color:#55df91}
+.copy-button{width:100%;min-height:42px;border:1px solid #ff4654;border-radius:9px;color:white;background:linear-gradient(#ed2636,#a90d1b);font-weight:bold;font-size:12px}
+.pay-referral{width:100%;padding:10px;margin-top:8px;border:1px solid #38c77a;border-radius:9px;background:#126b3b;color:white;font-weight:bold}
 @media(min-width:520px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
@@ -111,10 +124,43 @@ button:disabled{opacity:.55}
   </div>
 </section>
 
+<section class="page" id="referralsPage">
+  <div class="panel">
+    <h2>🤝 Реферальная программа</h2>
+    <p class="muted">Приглашай друзей в TRUE STORE. За каждых двух новых пользователей, запустивших бота по твоей ссылке, получай 500 000 игровых виртов.</p>
+
+    <div class="referral-stats">
+      <div class="referral-stat"><strong id="referralCount">—</strong><span>Приглашено друзей</span></div>
+      <div class="referral-stat"><strong id="referralRewardsCount">—</strong><span>Создано наград</span></div>
+    </div>
+
+    <div class="muted">Твоя персональная ссылка:</div>
+    <div class="referral-link" id="referralLink">Загружаем ссылку...</div>
+    <button class="copy-button" id="copyReferralButton" onclick="copyReferralLink()">КОПИРОВАТЬ ССЫЛКУ</button>
+
+    <div style="margin-top:19px">
+      <div class="heading"><h2 style="font-size:15px">🏆 Следующая награда</h2><small id="referralProgressText">0 из 2</small></div>
+      <div class="progress-track"><div class="progress-fill" id="referralProgressBar"></div></div>
+      <p class="muted" id="referralRemaining">Пригласи двух друзей, чтобы получить 500 000 виртов.</p>
+    </div>
+
+    <div style="margin-top:20px">
+      <h2 style="font-size:16px">🎁 Мои награды</h2>
+      <div id="referralRewards"><div class="empty">Загрузка...</div></div>
+    </div>
+    <p class="note">Приглашённый засчитывается после первого запуска бота по твоей ссылке. Награда выдаётся администратором вручную в игре.</p>
+  </div>
+</section>
+
 <section class="page" id="adminPage">
   <div class="panel"><h2>👑 Заказы магазина</h2><p class="muted">Передай вирты покупателю и подтверди выдачу.</p><div id="adminOrders"><div class="empty">Загрузка...</div></div></div>
+  <div class="panel" style="margin-top:13px">
+    <h2>🤝 Реферальные награды</h2>
+    <p class="muted">Сначала выдай 500 000 виртов в игре, затем подтверди выплату здесь.</p>
+    <div id="adminReferralRewards"><div class="empty">Загрузка...</div></div>
+  </div>
 </section>
-  </main>
+</main>
 
 <div class="modal" id="purchaseModal">
   <div class="modal-card">
@@ -142,6 +188,7 @@ button:disabled{opacity:.55}
 <nav class="bottom-nav">
   <button class="nav-button active" onclick="switchPage('shopPage',this)"><span class="nav-icon">🛍</span>Магазин</button>
   <button class="nav-button" onclick="switchPage('ordersPage',this)"><span class="nav-icon">📦</span>Мои заказы</button>
+  <button class="nav-button" onclick="switchPage('referralsPage',this)"><span class="nav-icon">🤝</span>Рефералы</button>
   <button class="nav-button" onclick="switchPage('supportPage',this)"><span class="nav-icon">💬</span>Поддержка</button>
   <button class="nav-button" id="adminNav" style="display:none" onclick="switchPage('adminPage',this)"><span class="nav-icon">👑</span>Админ</button>
 </nav>
@@ -156,6 +203,7 @@ const ADMIN_ID = '9070524391';
 
 let selectedAmount = 0;
 let selectedStars = 0;
+let currentReferralLink = '';
 
 if (tg) {
   tg.ready();
@@ -220,7 +268,12 @@ function switchPage(pageId, button) {
   if (button) button.classList.add('active');
 
   if (pageId === 'ordersPage') loadOrders();
-  if (pageId === 'adminPage') loadAdminOrders();
+  if (pageId === 'referralsPage') loadReferrals();
+
+  if (pageId === 'adminPage') {
+    loadAdminOrders();
+    loadAdminReferralRewards();
+  }
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -283,7 +336,6 @@ document.getElementById('purchaseForm').addEventListener('submit', async event =
     closePurchase();
     showToast(data.message || 'Счёт отправлен в Telegram.');
 
-    // Счёт придёт отдельным сообщением от бота.
     if (tg) tg.close();
   } catch (error) {
     showToast(error.message);
@@ -404,6 +456,160 @@ async function closeOrder(orderId, button) {
     await api('/api/admin/close-order', { orderId });
     showToast('Заказ закрыт. Покупатель получит уведомление.');
     await loadAdminOrders();
+    await loadBalance();
+  } catch (error) {
+    showToast(error.message);
+    button.disabled = false;
+    button.textContent = '✓ ПОДТВЕРДИТЬ ВЫДАЧУ';
+  }
+}
+
+// Загрузка реферальной информации.
+async function loadReferrals() {
+  const linkElement = document.getElementById('referralLink');
+  const rewardsElement = document.getElementById('referralRewards');
+
+  linkElement.textContent = 'Загружаем ссылку...';
+  rewardsElement.innerHTML = '<div class="empty">Загружаем награды...</div>';
+
+  try {
+    const data = await api('/api/referrals');
+
+    currentReferralLink = data.inviteLink || '';
+    linkElement.textContent = currentReferralLink;
+
+    const invitedCount = Number(data.invitedCount || 0);
+    const progress = Number(data.progress || 0);
+    const remaining = Number(data.remaining || 2);
+    const rewards = data.rewards || [];
+
+    document.getElementById('referralCount').textContent =
+      formatNumber(invitedCount);
+
+    document.getElementById('referralRewardsCount').textContent =
+      formatNumber(rewards.length);
+
+    document.getElementById('referralProgressText').textContent =
+      `${progress} из 2`;
+
+    document.getElementById('referralProgressBar').style.width =
+      `${Math.min(100, progress * 50)}%`;
+
+    document.getElementById('referralRemaining').textContent =
+      remaining === 2
+        ? 'Пригласи двух друзей, чтобы получить 500 000 виртов.'
+        : 'Остался ещё один приглашённый до награды 500 000 виртов.';
+
+    if (rewards.length === 0) {
+      rewardsElement.innerHTML =
+        '<div class="empty">Пока наград нет. Приглашай друзей!</div>';
+      return;
+    }
+
+    rewardsElement.innerHTML = rewards.map(reward => {
+      const paid = reward.status === 'paid';
+
+      return `
+        <div class="referral-reward">
+          <strong>🏆 Награда №${Number(reward.milestone)}</strong>
+          <br>💰 ${formatNumber(reward.amount)} виртов
+          <br>📅 Создана: ${formatDate(reward.created_at)}
+          <br><span class="reward-status ${paid ? 'paid' : ''}">
+            ${paid ? '✓ ВЫДАНА' : '⏳ ОЖИДАЕТ ВЫДАЧИ'}
+          </span>
+          ${paid && reward.paid_at
+            ? `<br><span class="muted">Выдана: ${formatDate(reward.paid_at)}</span>`
+            : ''}
+        </div>
+      `;
+    }).join('');
+  } catch (error) {
+    linkElement.textContent = 'Не удалось загрузить ссылку.';
+    rewardsElement.innerHTML =
+      `<div class="empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+// Копирование персональной ссылки.
+async function copyReferralLink() {
+  if (!currentReferralLink) {
+    showToast('Сначала загрузи реферальную ссылку.');
+    return;
+  }
+
+  try {
+    await navigator.clipboard.writeText(currentReferralLink);
+    showToast('Реферальная ссылка скопирована!');
+  } catch (_) {
+    const field = document.createElement('textarea');
+    field.value = currentReferralLink;
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.select();
+
+    try {
+      document.execCommand('copy');
+      showToast('Реферальная ссылка скопирована!');
+    } catch (error) {
+      showToast('Не удалось скопировать ссылку.');
+    }
+
+    field.remove();
+  }
+}
+
+// Администратор: список реферальных наград.
+async function loadAdminReferralRewards() {
+  const target = document.getElementById('adminReferralRewards');
+  target.innerHTML = '<div class="empty">Загружаем награды...</div>';
+
+  try {
+    const data = await api('/api/admin/referrals');
+    const rewards = data.rewards || [];
+
+    if (rewards.length === 0) {
+      target.innerHTML = '<div class="empty">Реферальных наград пока нет.</div>';
+      return;
+    }
+
+    target.innerHTML = rewards.map(reward => {
+      const paid = reward.status === 'paid';
+
+      return `
+        <div class="referral-reward">
+          <strong>Награда №${Number(reward.milestone)}</strong>
+          <br>👤 Telegram ID: ${escapeHtml(reward.referrer_telegram_id)}
+          <br>💰 ${formatNumber(reward.amount)} виртов
+          <br>📅 ${formatDate(reward.created_at)}
+          <br><span class="reward-status ${paid ? 'paid' : ''}">
+            ${paid ? '✓ ВЫДАНА' : '⏳ ОЖИДАЕТ ВЫДАЧИ'}
+          </span>
+          ${!paid
+            ? `<button class="pay-referral" onclick="payReferral(${Number(reward.id)},this)">✓ ПОДТВЕРДИТЬ ВЫДАЧУ</button>`
+            : ''}
+        </div>
+      `;
+    }).join('');
+  } catch (error) {
+    target.innerHTML =
+      `<div class="empty">${escapeHtml(error.message)}</div>`;
+  }
+}
+
+// Подтверждение фактической выдачи реферальной награды.
+async function payReferral(rewardId, button) {
+  if (!confirm('Ты действительно передал 500 000 виртов этому пользователю в игре?')) {
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'ПОДТВЕРЖДЕНИЕ...';
+
+  try {
+    await api('/api/admin/pay-referral', { rewardId });
+    showToast('Награда отмечена как выданная. Пользователь получит уведомление.');
+    await loadAdminReferralRewards();
   } catch (error) {
     showToast(error.message);
     button.disabled = false;
@@ -441,6 +647,8 @@ if (telegramUser && String(telegramUser.id) === ADMIN_ID) {
 }
 
 loadBalance();
+setInterval(loadBalance, 10000);
 </script>
 </body>
 </html>
+  
