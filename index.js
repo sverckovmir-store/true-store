@@ -1,4 +1,3 @@
-
 const TelegramBot = require('node-telegram-bot-api');
 const express = require('express');
 const { createClient } = require('@supabase/supabase-js');
@@ -23,6 +22,7 @@ for (const key of [
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const ADMIN_ID = String(process.env.ADMIN_ID);
 const WEB_APP_URL = 'https://true-store.onrender.com';
+const BOT_USERNAME = 'blackstoretrue_bot';
 
 const bot = new TelegramBot(BOT_TOKEN, { polling: false });
 
@@ -120,8 +120,51 @@ function requireAdmin(user) {
   return Boolean(user && String(user.id) === ADMIN_ID);
 }
 
-bot.onText(/\/start/, async msg => {
+// Регистрация приглашённого при запуске бота по реферальной ссылке.
+bot.onText(/\/start(?:\s+(.+))?/, async (msg, match) => {
   try {
+    const invitedId = String(msg.from.id);
+    const payload = String(match?.[1] || '').trim();
+
+    if (payload.startsWith('ref_')) {
+      const referrerId = payload.slice(4);
+
+      if (
+        /^\d{1,20}$/.test(referrerId) &&
+        referrerId !== invitedId
+      ) {
+        const { data, error } = await db.rpc('register_referral', {
+          p_referrer_id: referrerId,
+          p_invited_id: invitedId
+        });
+
+        if (error) {
+          console.error('Ошибка регистрации реферала:', error.message);
+        } else if (data?.[0]?.registered) {
+          console.log(
+            `Реферал зарегистрирован: ${referrerId} пригласил ${invitedId}`
+          );
+
+          if (data[0].reward_created) {
+            try {
+              await bot.sendMessage(
+                Number(referrerId),
+                '🎉 Поздравляем!\n\n' +
+                'Ты пригласил ещё двух пользователей в TRUE STORE.\n' +
+                'Тебе начислена награда в ожидание выдачи: 500 000 виртов.\n\n' +
+                'Администратор передаст вирты в игре и подтвердит награду.'
+              );
+            } catch (notifyError) {
+              console.error(
+                'Не удалось уведомить о реферальной награде:',
+                notifyError.message
+              );
+            }
+          }
+        }
+      }
+    }
+
     await bot.sendMessage(
       msg.chat.id,
       '🖤 TRUE STORE\n\n' +
@@ -174,6 +217,46 @@ app.post('/api/balance', async (req, res) => {
   );
 
   res.json({ ok: true, available, frozen: 0 });
+});
+
+// Реферальная информация текущего пользователя.
+app.post('/api/referrals', async (req, res) => {
+  const user = getUser(req);
+  if (!user) return sendError(res, 'Не удалось проверить Telegram.');
+
+  const telegramId = String(user.id);
+
+  const { count, error: countError } = await db
+    .from('referrals')
+    .select('id', { count: 'exact', head: true })
+    .eq('referrer_telegram_id', telegramId);
+
+  if (countError) {
+    console.error('Ошибка подсчёта рефералов:', countError.message);
+    return sendError(res, 'Не удалось загрузить рефералов.', 500);
+  }
+
+  const { data: rewards, error: rewardsError } = await db
+    .from('referral_rewards')
+    .select('id, milestone, amount, status, created_at, paid_at')
+    .eq('referrer_telegram_id', telegramId)
+    .order('milestone', { ascending: true });
+
+  if (rewardsError) {
+    console.error('Ошибка загрузки наград:', rewardsError.message);
+    return sendError(res, 'Не удалось загрузить награды.', 500);
+  }
+
+  const invitedCount = Number(count || 0);
+
+  res.json({
+    ok: true,
+    inviteLink: `https://t.me/${BOT_USERNAME}?start=ref_${telegramId}`,
+    invitedCount,
+    progress: invitedCount % 2,
+    remaining: invitedCount % 2 === 0 ? 2 : 1,
+    rewards: rewards || []
+  });
 });
 
 // Создание заказа.
@@ -251,7 +334,6 @@ app.post('/api/create-order', async (req, res) => {
     return sendError(res, 'Не удалось отправить счёт в Telegram.', 500);
   }
 });
-
 // Заказы покупателя.
 app.post('/api/orders', async (req, res) => {
   const user = getUser(req);
@@ -330,6 +412,83 @@ app.post('/api/admin/data', async (req, res) => {
   }
 
   res.json({ ok: true, orders: data || [] });
+});
+
+// Реферальные награды для администратора.
+app.post('/api/admin/referrals', async (req, res) => {
+  const user = getUser(req);
+
+  if (!user || !requireAdmin(user)) {
+    return sendError(res, 'Нет доступа.', 403);
+  }
+
+  const { data, error } = await db
+    .from('referral_rewards')
+    .select('id, referrer_telegram_id, milestone, amount, status, created_at, paid_at')
+    .order('created_at', { ascending: false })
+    .limit(200);
+
+  if (error) {
+    console.error('Ошибка админ-рефералов:', error.message);
+    return sendError(res, 'Не удалось загрузить реферальные награды.', 500);
+  }
+
+  res.json({ ok: true, rewards: data || [] });
+});
+
+// Подтверждение выдачи реферальной награды администратором.
+app.post('/api/admin/pay-referral', async (req, res) => {
+  const user = getUser(req);
+
+  if (!user || !requireAdmin(user)) {
+    return sendError(res, 'Нет доступа.', 403);
+  }
+
+  const rewardId = Number(req.body?.rewardId);
+
+  if (!Number.isSafeInteger(rewardId) || rewardId <= 0) {
+    return sendError(res, 'Некорректный номер награды.');
+  }
+
+  const { data, error } = await db
+    .from('referral_rewards')
+    .update({
+      status: 'paid',
+      paid_at: new Date().toISOString()
+    })
+    .eq('id', rewardId)
+    .eq('status', 'pending')
+    .select('id, referrer_telegram_id, amount, milestone')
+    .maybeSingle();
+
+  if (error) {
+    console.error('Ошибка подтверждения реферала:', error.message);
+    return sendError(res, 'Не удалось подтвердить награду.', 500);
+  }
+
+  if (!data) {
+    return sendError(
+      res,
+      'Награда не найдена или уже отмечена выплаченной.'
+    );
+  }
+
+  try {
+    await bot.sendMessage(
+      Number(data.referrer_telegram_id),
+      '🎉 Реферальная награда выдана!\n\n' +
+      `💰 ${formatNumber(data.amount)} виртов\n` +
+      `🏆 Награда №${data.milestone}\n\n` +
+      'Администратор подтвердил выдачу. Спасибо, что приглашаешь друзей в TRUE STORE! 🖤'
+    );
+  } catch (notifyError) {
+    console.error(
+      'Не удалось уведомить о выплате реферала:',
+      notifyError.message
+    );
+  }
+
+  res.json({ ok: true, reward: data });
 });
 
 // Закрытие оплаченного заказа после выдачи виртов.
