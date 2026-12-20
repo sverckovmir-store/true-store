@@ -127,7 +127,7 @@ button:disabled{opacity:.55}
 <section class="page" id="referralsPage">
   <div class="panel">
     <h2>🤝 Реферальная программа</h2>
-    <p class="muted">Приглашай друзей в TRUE STORE. За каждых двух новых пользователей, запустивших бота по твоей ссылке, получай 500 000 игровых виртов.</p>
+    <p class="muted">Пригласи первых трёх друзей в TRUE STORE и получи 500 000 игровых виртов один раз. Друг засчитывается, только если запустит бота по твоей ссылке и подпишется на канал @channeltruestore.</p>
 
     <div class="referral-stats">
       <div class="referral-stat"><strong id="referralCount">—</strong><span>Приглашено друзей</span></div>
@@ -139,16 +139,16 @@ button:disabled{opacity:.55}
     <button class="copy-button" id="copyReferralButton" onclick="copyReferralLink()">КОПИРОВАТЬ ССЫЛКУ</button>
 
     <div style="margin-top:19px">
-      <div class="heading"><h2 style="font-size:15px">🏆 Следующая награда</h2><small id="referralProgressText">0 из 2</small></div>
+      <div class="heading"><h2 style="font-size:15px">🏆 Награда за первых трёх друзей</h2><small id="referralProgressText">0 из 3</small></div>
       <div class="progress-track"><div class="progress-fill" id="referralProgressBar"></div></div>
-      <p class="muted" id="referralRemaining">Пригласи двух друзей, чтобы получить 500 000 виртов.</p>
+      <p class="muted" id="referralRemaining">Пригласи трёх друзей и получи 500 000 виртов. Награда выдаётся один раз.</p>
     </div>
 
     <div style="margin-top:20px">
-      <h2 style="font-size:16px">🎁 Мои награды</h2>
+      <h2 style="font-size:16px">🎁 Моя награда</h2>
       <div id="referralRewards"><div class="empty">Загрузка...</div></div>
     </div>
-    <p class="note">Приглашённый засчитывается после первого запуска бота по твоей ссылке. Награда выдаётся администратором вручную в игре.</p>
+    <p class="note">Друг засчитывается после запуска бота по твоей ссылке и подтверждения подписки на канал. После выполнения условий администратор вручную выдаст 500 000 виртов в игре. Повторных наград нет.</p>
   </div>
 </section>
 
@@ -463,14 +463,13 @@ async function closeOrder(orderId, button) {
     button.textContent = '✓ ПОДТВЕРДИТЬ ВЫДАЧУ';
   }
 }
-
 // Загрузка реферальной информации.
 async function loadReferrals() {
   const linkElement = document.getElementById('referralLink');
   const rewardsElement = document.getElementById('referralRewards');
 
   linkElement.textContent = 'Загружаем ссылку...';
-  rewardsElement.innerHTML = '<div class="empty">Загружаем награды...</div>';
+  rewardsElement.innerHTML = '<div class="empty">Загружаем награду...</div>';
 
   try {
     const data = await api('/api/referrals');
@@ -479,8 +478,8 @@ async function loadReferrals() {
     linkElement.textContent = currentReferralLink;
 
     const invitedCount = Number(data.invitedCount || 0);
-    const progress = Number(data.progress || 0);
-    const remaining = Number(data.remaining || 2);
+    const progress = Math.min(invitedCount, 3);
+    const remaining = Math.max(0, 3 - invitedCount);
     const rewards = data.rewards || [];
 
     document.getElementById('referralCount').textContent =
@@ -490,19 +489,31 @@ async function loadReferrals() {
       formatNumber(rewards.length);
 
     document.getElementById('referralProgressText').textContent =
-      `${progress} из 2`;
+      `${progress} из 3`;
 
     document.getElementById('referralProgressBar').style.width =
-      `${Math.min(100, progress * 50)}%`;
+      `${Math.min(100, progress / 3 * 100)}%`;
+
+    let progressMessage;
+
+    if (remaining === 3) {
+      progressMessage = 'Пригласи трёх друзей. Каждый должен запустить бота по ссылке и подписаться на канал.';
+    } else if (remaining === 2) {
+      progressMessage = 'Осталось пригласить ещё двух друзей с подтверждённой подпиской.';
+    } else if (remaining === 1) {
+      progressMessage = 'Остался один друг с подтверждённой подпиской до награды!';
+    } else {
+      progressMessage = 'Условия выполнены! Тебе положена одна награда 500 000 виртов. Повторных наград нет.';
+    }
 
     document.getElementById('referralRemaining').textContent =
-      remaining === 2
-        ? 'Пригласи двух друзей, чтобы получить 500 000 виртов.'
-        : 'Остался ещё один приглашённый до награды 500 000 виртов.';
+      progressMessage;
 
     if (rewards.length === 0) {
       rewardsElement.innerHTML =
-        '<div class="empty">Пока наград нет. Приглашай друзей!</div>';
+        invitedCount >= 3
+          ? '<div class="empty">Три друга приглашены. Награда скоро появится.</div>'
+          : '<div class="empty">Пока награды нет. Приглашай друзей!</div>';
       return;
     }
 
@@ -511,11 +522,11 @@ async function loadReferrals() {
 
       return `
         <div class="referral-reward">
-          <strong>🏆 Награда №${Number(reward.milestone)}</strong>
+          <strong>🏆 Единственная реферальная награда</strong>
           <br>💰 ${formatNumber(reward.amount)} виртов
           <br>📅 Создана: ${formatDate(reward.created_at)}
           <br><span class="reward-status ${paid ? 'paid' : ''}">
-            ${paid ? '✓ ВЫДАНА' : '⏳ ОЖИДАЕТ ВЫДАЧИ'}
+            ${paid ? '✓ ВЫДАНА' : '⏳ ОЖИДАЕТ ВЫДАЧИ АДМИНИСТРАТОРОМ'}
           </span>
           ${paid && reward.paid_at
             ? `<br><span class="muted">Выдана: ${formatDate(reward.paid_at)}</span>`
@@ -578,7 +589,7 @@ async function loadAdminReferralRewards() {
 
       return `
         <div class="referral-reward">
-          <strong>Награда №${Number(reward.milestone)}</strong>
+          <strong>🏆 Единственная реферальная награда</strong>
           <br>👤 Telegram ID: ${escapeHtml(reward.referrer_telegram_id)}
           <br>💰 ${formatNumber(reward.amount)} виртов
           <br>📅 ${formatDate(reward.created_at)}
