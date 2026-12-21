@@ -80,8 +80,13 @@ button:disabled{opacity:.55}
 .referral-reward:last-child{border:0}
 .reward-status{font-weight:bold;color:#ffbd55}
 .reward-status.paid{color:#55df91}
+.reward-status.requested{color:#ffbd55}
 .copy-button{width:100%;min-height:42px;border:1px solid #ff4654;border-radius:9px;color:white;background:linear-gradient(#ed2636,#a90d1b);font-weight:bold;font-size:12px}
 .pay-referral{width:100%;padding:10px;margin-top:8px;border:1px solid #38c77a;border-radius:9px;background:#126b3b;color:white;font-weight:bold}
+.referral-request{margin-top:13px;padding:14px;border:1px solid #8c2733;border-radius:12px;background:#100d0d}
+.referral-request h3{margin:0 0 7px;font-size:15px}
+.referral-request .muted{margin-bottom:8px}
+.referral-request[hidden]{display:none}
 @media(min-width:520px){.products{grid-template-columns:repeat(3,minmax(0,1fr))}}
 </style>
 </head>
@@ -148,7 +153,25 @@ button:disabled{opacity:.55}
       <h2 style="font-size:16px">🎁 Моя награда</h2>
       <div id="referralRewards"><div class="empty">Загрузка...</div></div>
     </div>
-    <p class="note">Друг засчитывается после запуска бота по твоей ссылке и подтверждения подписки на канал. После выполнения условий администратор вручную выдаст 500 000 виртов в игре. Повторных наград нет.</p>
+
+    <div class="referral-request" id="referralRequest" hidden>
+      <h3>🎮 Заказать выдачу награды</h3>
+      <p class="muted">Заполни игровые данные. Заявка придёт администратору, который передаст тебе 500 000 виртов в игре.</p>
+      <form id="referralRequestForm">
+        <label class="field-label" for="referralNickname">Ник персонажа</label>
+        <input class="text-input" id="referralNickname" maxlength="50" placeholder="Введи игровой ник" required>
+
+        <label class="field-label" for="referralServer">Сервер BLACK RUSSIA</label>
+        <input class="text-input" id="referralServer" maxlength="60" placeholder="Например: Южный" required>
+
+        <label class="field-label" for="referralBankAccount">Номер банковского счёта</label>
+        <input class="text-input" id="referralBankAccount" maxlength="40" placeholder="Номер счёта персонажа" required>
+
+        <button class="send" id="referralRequestButton" type="submit">ЗАКАЗАТЬ ВЫДАЧУ 500 000</button>
+      </form>
+    </div>
+
+    <p class="note">Друг засчитывается после запуска бота по твоей ссылке и подтверждения подписки на канал. Награда выдаётся один раз. После отправки заявки дождись выдачи администратором.</p>
   </div>
 </section>
 
@@ -156,7 +179,7 @@ button:disabled{opacity:.55}
   <div class="panel"><h2>👑 Заказы магазина</h2><p class="muted">Передай вирты покупателю и подтверди выдачу.</p><div id="adminOrders"><div class="empty">Загрузка...</div></div></div>
   <div class="panel" style="margin-top:13px">
     <h2>🤝 Реферальные награды</h2>
-    <p class="muted">Сначала выдай 500 000 виртов в игре, затем подтверди выплату здесь.</p>
+    <p class="muted">Перед подтверждением обязательно передай 500 000 виртов пользователю в игре.</p>
     <div id="adminReferralRewards"><div class="empty">Загрузка...</div></div>
   </div>
 </section>
@@ -194,7 +217,6 @@ button:disabled{opacity:.55}
 </nav>
 
 <div class="toast" id="toast"></div>
-
 <script>
 const tg = window.Telegram?.WebApp;
 const initData = tg?.initData || '';
@@ -463,13 +485,16 @@ async function closeOrder(orderId, button) {
     button.textContent = '✓ ПОДТВЕРДИТЬ ВЫДАЧУ';
   }
 }
+
 // Загрузка реферальной информации.
 async function loadReferrals() {
   const linkElement = document.getElementById('referralLink');
   const rewardsElement = document.getElementById('referralRewards');
+  const requestPanel = document.getElementById('referralRequest');
 
   linkElement.textContent = 'Загружаем ссылку...';
   rewardsElement.innerHTML = '<div class="empty">Загружаем награду...</div>';
+  requestPanel.hidden = true;
 
   try {
     const data = await api('/api/referrals');
@@ -512,34 +537,89 @@ async function loadReferrals() {
     if (rewards.length === 0) {
       rewardsElement.innerHTML =
         invitedCount >= 3
-          ? '<div class="empty">Три друга приглашены. Награда скоро появится.</div>'
+          ? '<div class="empty">Награда обрабатывается. Обнови раздел немного позже.</div>'
           : '<div class="empty">Пока награды нет. Приглашай друзей!</div>';
       return;
     }
 
-    rewardsElement.innerHTML = rewards.map(reward => {
-      const paid = reward.status === 'paid';
+    const reward = rewards[0];
+    const available = reward.status === 'available';
+    const requested = reward.status === 'requested';
+    const paid = reward.status === 'paid';
 
-      return `
-        <div class="referral-reward">
-          <strong>🏆 Единственная реферальная награда</strong>
-          <br>💰 ${formatNumber(reward.amount)} виртов
-          <br>📅 Создана: ${formatDate(reward.created_at)}
-          <br><span class="reward-status ${paid ? 'paid' : ''}">
-            ${paid ? '✓ ВЫДАНА' : '⏳ ОЖИДАЕТ ВЫДАЧИ АДМИНИСТРАТОРОМ'}
-          </span>
-          ${paid && reward.paid_at
-            ? `<br><span class="muted">Выдана: ${formatDate(reward.paid_at)}</span>`
-            : ''}
-        </div>
-      `;
-    }).join('');
+    let statusText = '⏳ ОЖИДАЕТ ОБРАБОТКИ';
+    let statusClass = '';
+
+    if (available) {
+      statusText = '✓ НАГРАДА ДОСТУПНА';
+    } else if (requested) {
+      statusText = '⏳ ЗАЯВКА ОТПРАВЛЕНА — ОЖИДАЙ ВЫДАЧИ';
+      statusClass = 'requested';
+    } else if (paid) {
+      statusText = '✓ ВЫДАНА';
+      statusClass = 'paid';
+    }
+
+    rewardsElement.innerHTML = `
+      <div class="referral-reward">
+        <strong>🏆 Единственная реферальная награда</strong>
+        <br>💰 ${formatNumber(reward.amount)} виртов
+        <br>📅 Создана: ${formatDate(reward.created_at)}
+        <br><span class="reward-status ${statusClass}">
+          ${statusText}
+        </span>
+        ${requested && reward.requested_at
+          ? `<br><span class="muted">Заявка: ${formatDate(reward.requested_at)}</span>`
+          : ''}
+        ${paid && reward.paid_at
+          ? `<br><span class="muted">Выдана: ${formatDate(reward.paid_at)}</span>`
+          : ''}
+      </div>
+    `;
+
+    requestPanel.hidden = !available;
   } catch (error) {
     linkElement.textContent = 'Не удалось загрузить ссылку.';
     rewardsElement.innerHTML =
       `<div class="empty">${escapeHtml(error.message)}</div>`;
   }
 }
+
+// Отправка заявки на получение реферальной награды.
+document.getElementById('referralRequestForm').addEventListener('submit', async event => {
+  event.preventDefault();
+
+  const button = document.getElementById('referralRequestButton');
+
+  const gameNickname = document.getElementById('referralNickname').value.trim();
+  const gameServer = document.getElementById('referralServer').value.trim();
+  const gameBankAccount = document.getElementById('referralBankAccount').value.trim();
+
+  if (!gameNickname || !gameServer || !gameBankAccount) {
+    showToast('Заполни все три игровых поля.');
+    return;
+  }
+
+  button.disabled = true;
+  button.textContent = 'ОТПРАВКА ЗАЯВКИ...';
+
+  try {
+    const data = await api('/api/referrals/request', {
+      gameNickname,
+      gameServer,
+      gameBankAccount
+    });
+
+    showToast(data.message || 'Заявка отправлена администратору.');
+    document.getElementById('referralRequestForm').reset();
+    await loadReferrals();
+  } catch (error) {
+    showToast(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = 'ЗАКАЗАТЬ ВЫДАЧУ 500 000';
+  }
+});
 
 // Копирование персональной ссылки.
 async function copyReferralLink() {
@@ -586,18 +666,48 @@ async function loadAdminReferralRewards() {
 
     target.innerHTML = rewards.map(reward => {
       const paid = reward.status === 'paid';
+      const requested = reward.status === 'requested';
+      const available = reward.status === 'available';
+
+      let statusText = '⏳ НАГРАДА ДОСТУПНА';
+      let statusClass = '';
+
+      if (requested) {
+        statusText = '⏳ ОЖИДАЕТ ВЫДАЧИ';
+      } else if (paid) {
+        statusText = '✓ ВЫДАНА';
+        statusClass = 'paid';
+      }
+
+      const requestInfo = requested || paid
+        ? `
+          <br>🎮 Ник: ${escapeHtml(reward.game_nickname || 'не указан')}
+          <br>🌐 Сервер: ${escapeHtml(reward.game_server || 'не указан')}
+          <br>🏦 Банковский счёт: ${escapeHtml(reward.game_bank_account || 'не указан')}
+          <br>📨 Заявка: ${formatDate(reward.requested_at)}
+        `
+        : '';
+
+      const actionButton = requested
+        ? `<button class="pay-referral" onclick="payReferral(${Number(reward.id)},this)">✓ ПОДТВЕРДИТЬ ВЫДАЧУ</button>`
+        : '';
 
       return `
         <div class="referral-reward">
-          <strong>🏆 Единственная реферальная награда</strong>
+          <strong>🏆 Реферальная награда</strong>
           <br>👤 Telegram ID: ${escapeHtml(reward.referrer_telegram_id)}
           <br>💰 ${formatNumber(reward.amount)} виртов
-          <br>📅 ${formatDate(reward.created_at)}
-          <br><span class="reward-status ${paid ? 'paid' : ''}">
-            ${paid ? '✓ ВЫДАНА' : '⏳ ОЖИДАЕТ ВЫДАЧИ'}
+          <br>📅 Создана: ${formatDate(reward.created_at)}
+          ${requestInfo}
+          <br><span class="reward-status ${statusClass}">
+            ${statusText}
           </span>
-          ${!paid
-            ? `<button class="pay-referral" onclick="payReferral(${Number(reward.id)},this)">✓ ПОДТВЕРДИТЬ ВЫДАЧУ</button>`
+          ${paid && reward.paid_at
+            ? `<br><span class="muted">Выдана: ${formatDate(reward.paid_at)}</span>`
+            : ''}
+          ${actionButton}
+          ${available
+            ? '<br><span class="muted">Пользователь ещё не отправил заявку на выдачу.</span>'
             : ''}
         </div>
       `;
