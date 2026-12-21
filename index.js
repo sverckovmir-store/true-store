@@ -123,7 +123,6 @@ function requireAdmin(user) {
 }
 
 // Запуск бота по реферальной ссылке.
-// Приглашённый сохраняется как ожидающий проверки подписки.
 bot.onText(/\/start(?:\s+(.+))?/, async (msg, match) => {
   try {
     const invitedId = String(msg.from.id);
@@ -158,7 +157,7 @@ bot.onText(/\/start(?:\s+(.+))?/, async (msg, match) => {
             'Чтобы приглашение засчиталось:\n' +
             '1. Подпишись на наш Telegram-канал.\n' +
             '2. Нажми кнопку проверки подписки.\n\n' +
-            'Твой друг получит награду после подтверждения первых трёх приглашённых пользователей.',
+            'Твой друг получит 500 000 виртов после подтверждения первых трёх приглашённых пользователей.',
             {
               reply_markup: {
                 inline_keyboard: [
@@ -273,8 +272,6 @@ bot.on('callback_query', async query => {
 
     const result = Array.isArray(rpcData) ? rpcData[0] : rpcData;
 
-    let alreadyQualified = false;
-
     if (!result?.registered) {
       const { data: existing, error: existingError } = await db
         .from('referral_verified')
@@ -290,8 +287,6 @@ bot.on('callback_query', async query => {
         });
         return;
       }
-
-      alreadyQualified = true;
     }
 
     await db
@@ -300,9 +295,9 @@ bot.on('callback_query', async query => {
       .eq('invited_telegram_id', invitedId);
 
     await bot.answerCallbackQuery(query.id, {
-      text: alreadyQualified
-        ? 'Подписка подтверждена. Приглашение уже было засчитано.'
-        : 'Подписка подтверждена! Приглашение засчитано.',
+      text: result?.registered
+        ? 'Подписка подтверждена! Приглашение засчитано.'
+        : 'Подписка подтверждена. Приглашение уже было засчитано.',
       show_alert: true
     });
 
@@ -319,8 +314,18 @@ bot.on('callback_query', async query => {
           '🎉 ПОЗДРАВЛЯЕМ!\n\n' +
           'Первые три приглашённых друга выполнили условия реферальной программы.\n\n' +
           '🏆 Твоя единственная награда: 500 000 виртов.\n' +
-          '⏳ Награда ожидает выдачи администратором в игре.\n\n' +
-          'Повторных реферальных наград нет.'
+          'Открой раздел «Рефералы» в TRUE STORE и нажми «ЗАКАЗАТЬ ВЫДАЧУ», чтобы отправить игровые данные администратору.\n\n' +
+          'Повторных реферальных наград нет.',
+          {
+            reply_markup: {
+              inline_keyboard: [[
+                {
+                  text: '🤝 Открыть рефералы',
+                  web_app: { url: WEB_APP_URL }
+                }
+              ]]
+            }
+          }
         );
       } catch (notifyError) {
         console.error(
@@ -330,9 +335,7 @@ bot.on('callback_query', async query => {
       }
     }
 
-    console.log(
-      `Подтверждён реферал: ${referrerId} -> ${invitedId}`
-    );
+    console.log(`Подтверждён реферал: ${referrerId} -> ${invitedId}`);
   } catch (error) {
     console.error('Ошибка проверки подписки:', error.message);
 
@@ -399,7 +402,9 @@ app.post('/api/referrals', async (req, res) => {
 
   const { data: rewards, error: rewardsError } = await db
     .from('referral_campaign_rewards')
-    .select('id, referrer_telegram_id, amount, status, created_at, paid_at')
+    .select(
+      'id, referrer_telegram_id, amount, status, created_at, paid_at, game_nickname, game_server, game_bank_account, requested_at'
+    )
     .eq('referrer_telegram_id', telegramId)
     .order('created_at', { ascending: true });
 
@@ -420,7 +425,105 @@ app.post('/api/referrals', async (req, res) => {
   });
 });
 
-// Создание заказа.
+// Создание заявки на выдачу реферальной награды.
+app.post('/api/referrals/request', async (req, res) => {
+  const user = getUser(req);
+  if (!user) return sendError(res, 'Не удалось проверить Telegram.');
+
+  const telegramId = String(user.id);
+  const nickname = String(req.body?.gameNickname || '').trim();
+  const server = String(req.body?.gameServer || '').trim();
+  const bankAccount = String(req.body?.gameBankAccount || '').trim();
+
+  if (!nickname || !server || !bankAccount) {
+    return sendError(res, 'Заполни все три игровых поля.');
+  }
+
+  if (
+    nickname.length > 50 ||
+    server.length > 60 ||
+    bankAccount.length > 40
+  ) {
+    return sendError(res, 'Проверь длину введённых данных.');
+  }
+
+  const { data: reward, error: readError } = await db
+    .from('referral_campaign_rewards')
+    .select('id, amount, status')
+    .eq('referrer_telegram_id', telegramId)
+    .maybeSingle();
+
+  if (readError) {
+    console.error('Ошибка поиска реферальной награды:', readError.message);
+    return sendError(res, 'Не удалось проверить награду.', 500);
+  }
+
+  if (!reward) {
+    return sendError(
+      res,
+      'Награда пока недоступна. Сначала пригласи трёх друзей.'
+    );
+  }
+
+  if (reward.status !== 'available') {
+    return sendError(
+      res,
+      reward.status === 'requested'
+        ? 'Заявка уже отправлена. Дождись выдачи.'
+        : 'Эта награда уже выдана.'
+    );
+  }
+
+  const { data: updated, error: updateError } = await db
+    .from('referral_campaign_rewards')
+    .update({
+      status: 'requested',
+      game_nickname: nickname,
+      game_server: server,
+      game_bank_account: bankAccount,
+      requested_at: new Date().toISOString()
+    })
+    .eq('id', reward.id)
+    .eq('status', 'available')
+    .select('id, referrer_telegram_id, amount, game_nickname, game_server, game_bank_account, requested_at')
+    .maybeSingle();
+
+  if (updateError) {
+    console.error('Ошибка создания заявки:', updateError.message);
+    return sendError(res, 'Не удалось отправить заявку.', 500);
+  }
+
+  if (!updated) {
+    return sendError(res, 'Заявка уже создана или награда недоступна.');
+  }
+
+  try {
+    const name = [user.first_name, user.last_name].filter(Boolean).join(' ');
+    const username = user.username ? `@${user.username}` : 'не указан';
+
+    await bot.sendMessage(
+      ADMIN_ID,
+      '🤝 НОВАЯ ЗАЯВКА НА РЕФЕРАЛЬНУЮ НАГРАДУ\n\n' +
+      `👤 Пользователь: ${name || 'не указано'}\n` +
+      `Username: ${username}\n` +
+      `🆔 Telegram ID: ${telegramId}\n` +
+      `💰 Награда: ${formatNumber(updated.amount)} виртов\n\n` +
+      `🎮 Ник: ${updated.game_nickname}\n` +
+      `🌐 Сервер: ${updated.game_server}\n` +
+      `🏦 Банковский счёт: ${updated.game_bank_account}\n\n` +
+      'Передай вирты в игре, затем подтверди выдачу в админке TRUE STORE.'
+    );
+  } catch (notifyError) {
+    console.error('Не удалось уведомить администратора:', notifyError.message);
+  }
+
+  res.json({
+    ok: true,
+    message: 'Заявка отправлена! Ожидай выдачи виртов администратором.'
+  });
+});
+
+// Создание заказа магазина.
 app.post('/api/create-order', async (req, res) => {
   const user = getUser(req);
   if (!user) return sendError(res, 'Не удалось проверить Telegram.');
@@ -495,7 +598,6 @@ app.post('/api/create-order', async (req, res) => {
     return sendError(res, 'Не удалось отправить счёт в Telegram.', 500);
   }
 });
-
 // Заказы покупателя.
 app.post('/api/orders', async (req, res) => {
   const user = getUser(req);
@@ -550,6 +652,7 @@ app.post('/api/support', async (req, res) => {
     return sendError(res, 'Не удалось отправить сообщение.', 500);
   }
 });
+
 // Заказы для администратора.
 app.post('/api/admin/data', async (req, res) => {
   const user = getUser(req);
@@ -585,7 +688,9 @@ app.post('/api/admin/referrals', async (req, res) => {
 
   const { data, error } = await db
     .from('referral_campaign_rewards')
-    .select('id, referrer_telegram_id, amount, status, created_at, paid_at')
+    .select(
+      'id, referrer_telegram_id, amount, status, created_at, paid_at, game_nickname, game_server, game_bank_account, requested_at'
+    )
     .order('created_at', { ascending: false })
     .limit(200);
 
@@ -597,7 +702,7 @@ app.post('/api/admin/referrals', async (req, res) => {
   res.json({ ok: true, rewards: data || [] });
 });
 
-// Подтверждение выдачи единственной реферальной награды.
+// Подтверждение фактической выдачи реферальной награды.
 app.post('/api/admin/pay-referral', async (req, res) => {
   const user = getUser(req);
 
@@ -618,7 +723,7 @@ app.post('/api/admin/pay-referral', async (req, res) => {
       paid_at: new Date().toISOString()
     })
     .eq('id', rewardId)
-    .eq('status', 'pending')
+    .eq('status', 'requested')
     .select('id, referrer_telegram_id, amount')
     .maybeSingle();
 
@@ -630,7 +735,7 @@ app.post('/api/admin/pay-referral', async (req, res) => {
   if (!data) {
     return sendError(
       res,
-      'Награда не найдена или уже отмечена выплаченной.'
+      'Заявка не найдена или уже отмечена выданной.'
     );
   }
 
@@ -890,7 +995,6 @@ const PORT = Number(process.env.PORT) || 3000;
 const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`TRUE STORE запущен на порту ${PORT}`);
 
-  // Запускаем Telegram polling независимо от веб-сервера.
   bot.startPolling()
     .then(() => {
       console.log('Telegram-бот запущен');
